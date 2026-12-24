@@ -198,8 +198,8 @@ def get_auth_state(request: Request) -> dict:
     cookie_valid = verify_session_token(cookie_token, secret) if auth_enabled else False
 
     # 本机直连默认免密；未开启密码锁时直接放行；外网或局域网其他设备需校验会话 Cookie
-    auth_required = auth_enabled and not is_local
-    authenticated = is_local or (not auth_enabled) or cookie_valid
+    auth_required = not is_local
+    authenticated = is_local or cookie_valid
     return {
         "auth_enabled": auth_enabled,
         "auth_required": auth_required,

@@ -15,10 +15,15 @@ class TestBackupAndAPI(unittest.TestCase):
         self.env = IsolatedTestEnv().setup()
         from app.main import app
 
-        self.client = TestClient(app)
+        self.client = TestClient(app, base_url="http://127.0.0.1")
+        self.client._transport.client = ("127.0.0.1", 50001)
 
     def tearDown(self) -> None:
         self.env.teardown()
+
+    def test_unconfigured_remote_cannot_read_workspace(self):
+        from app.main import app
+        self.assertEqual(TestClient(app).get("/api/dashboard").status_code, 401)
 
     def test_health_search_and_cors(self) -> None:
         r = self.client.get("/api/health", headers={"Origin": "http://localhost:5173"})

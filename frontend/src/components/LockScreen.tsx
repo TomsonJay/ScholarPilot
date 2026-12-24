@@ -91,7 +91,7 @@ export function LockScreen({ appTitle, onUnlocked }: Props) {
           <span>
             解锁后本设备 30 天内无需重复输入口令；如果忘记口令，在电脑端直接打开{" "}
             <code className="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-              127.0.0.1:8765
+              127.0.0.1:{window.location.port}
             </code>{" "}
             即可免密进入「设置」重置。
           </span>

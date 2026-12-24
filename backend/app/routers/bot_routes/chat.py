@@ -11,7 +11,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
 from app.bot_brain import handle_bot_message, handle_bot_message_stream
-from app.config import DATA_DIR, get_local_lan_ips
+from app.config import SERVER_PORT, DATA_DIR, get_local_lan_ips
 from app.database import db_session
 from app.routers.bot_routes.common import (
     _ALLOWED_AVATAR_EXTS,
@@ -48,7 +48,7 @@ def get_bot_config():
 
     tunnel_url = (tunnel_manager.get_status().get("public_url") or "").strip().rstrip("/")
     lan_ips = get_local_lan_ips()
-    lan_urls = [f"http://{ip}:8765" for ip in lan_ips]
+    lan_urls = [f"http://{ip}:{SERVER_PORT}" for ip in lan_ips]
     primary_lan = lan_urls[0] if lan_urls else "http://127.0.0.1:8765"
     base_url = tunnel_url or primary_lan
 
@@ -164,7 +164,7 @@ def get_bot_config():
         "endpoints": {
             "base_url": base_url,
             "lan_urls": lan_urls,
-            "bot_chat_lan_url": f"{primary_lan}/?tab=bot",
+            "bot_chat_lan_url": f"{primary_lan}/?tab=bot" if lan_urls else "",
             "bot_chat_public_url": f"{tunnel_url}/?tab=bot" if tunnel_url else "",
             "tunnel_active": bool(tunnel_url),
             "wecom_callback_url": f"{base_url}/api/bot/wecom/callback",

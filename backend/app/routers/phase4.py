@@ -445,6 +445,16 @@ async def restore_from_backup_zip(file: UploadFile = File(...)):
                 chk = check_conn.execute("PRAGMA integrity_check").fetchone()
                 if not chk or str(chk[0]).lower() != "ok":
                     raise HTTPException(status_code=400, detail="备份包里的数据库文件已损坏，已终止还原")
+                # 在快照副本中先检查兼容性并重定位笔记，验证失败时不触碰当前数据库。
+                for table in ("notes", "app_settings"):
+                    if not check_conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                        raise HTTPException(status_code=400, detail="备份缺少必要的数据表")
+                for row_id, old in check_conn.execute("SELECT id,file_path FROM notes").fetchall():
+                    leaf = Path(old.replace(chr(92), "/")).name
+                    if not leaf or leaf in {".", ".."} or f"notes/{leaf}" not in names:
+                        raise HTTPException(status_code=400, detail="快照缺少笔记文件，已取消恢复")
+                    check_conn.execute("UPDATE notes SET file_path=? WHERE id=?", (str(NOTES_DIR / leaf), row_id))
+                check_conn.commit()
             except sqlite3.DatabaseError as exc:
                 raise HTTPException(status_code=400, detail="备份包里的数据库文件无效或已损坏，已终止还原") from exc
             finally:
@@ -470,7 +480,7 @@ async def restore_from_backup_zip(file: UploadFile = File(...)):
                     continue
                 rel_part = norm_name[len("notes/") :]
                 target_path = (notes_root / rel_part).resolve()
-                if not str(target_path).startswith(str(notes_root)):
+                if not target_path.is_relative_to(notes_root):
                     continue
                 target_path.parent.mkdir(parents=True, exist_ok=True)
                 target_path.write_bytes(zf.read(member))

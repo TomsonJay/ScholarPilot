@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import time
 from fastapi import APIRouter, HTTPException
 
-from app.config import DATA_DIR, NOTES_DIR, PROVIDER_PRESETS, get_local_lan_ips
+from app.config import SERVER_PORT, DATA_DIR, NOTES_DIR, PROVIDER_PRESETS, get_local_lan_ips
 from app.database import db_session, now_iso
 from app.llm_client import LLMError, call_llm
 from app.schemas import AppSettingsUpdate, LLMProfileCreate, LLMProfileUpdate, LLMTestRequest
@@ -34,7 +34,7 @@ def get_all_settings():
         app_settings = get_app_settings_map(conn)
         profiles = conn.execute("SELECT * FROM llm_profiles ORDER BY id ASC").fetchall()
         lan_ips = get_local_lan_ips()
-        lan_urls = [f"http://{ip}:8765" for ip in lan_ips]
+        lan_urls = [f"http://{ip}:{SERVER_PORT}" for ip in lan_ips]
         return {
             "app_settings": {
                 "semester_start_date": app_settings.get("semester_start_date", ""),

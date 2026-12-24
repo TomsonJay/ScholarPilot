@@ -14,7 +14,14 @@ BACKEND_DIR = APP_DIR.parent
 PROJECT_ROOT = BACKEND_DIR.parent
 
 # 2. 定义本地数据与笔记目录（全部存储在 D 盘项目目录下）
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = Path(os.environ.get("SCHOLARPILOT_DATA") or PROJECT_ROOT / "data").expanduser().resolve()
+_port_file = PROJECT_ROOT / ".scholarpilot-port"
+SERVER_PORT = int(os.getenv("SCHOLARPILOT_PORT") or (
+    _port_file.read_text(encoding="utf-8-sig").strip() if _port_file.exists() else "8765"
+))
+if not 1 <= SERVER_PORT <= 65535:
+    raise ValueError("端口号无效")
+LAN_ENABLED = os.getenv("SCHOLARPILOT_LAN") == "1"
 DB_PATH = DATA_DIR / "scholarpilot.db"
 NOTES_DIR = DATA_DIR / "notes"
 # 阶段 4：本地自动/手动快照存放目录（全部留在 D 盘，绝不占用 C 盘）
@@ -149,6 +156,8 @@ def get_local_lan_ips() -> list[str]:
     获取当前电脑在局域网中的 IPv4 地址列表（用于手机同 Wi-Fi 访问）。
     通过 UDP 虚拟连接（不会真正发出网络包）与主机名解析两种方式结合提取，并过滤回环地址。
     """
+    if not LAN_ENABLED:
+        return []
     ips: list[str] = []
 
     # 方法一：通过创建 UDP socket 探测默认出网网卡的局域网 IP

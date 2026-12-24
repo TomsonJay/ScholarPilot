@@ -23,7 +23,7 @@ from app.auth import (
     rotate_session_secret,
     verify_password,
 )
-from app.config import get_local_lan_ips
+from app.config import LAN_ENABLED, SERVER_PORT, get_local_lan_ips
 from app.database import db_session, now_iso
 from app.qr_svg import generate_qr_svg
 from app.tunnel import tunnel_manager
@@ -93,7 +93,7 @@ def _build_remote_status_payload(request: Request) -> dict:
         except ValueError:
             qr_svg = ""
 
-    lan_urls = [f"http://{ip}:8765" for ip in get_local_lan_ips()]
+    lan_urls = [f"http://{ip}:{SERVER_PORT}" for ip in get_local_lan_ips()]
     return {
         "auth_enabled": auth_enabled,
         "has_password": has_password,
@@ -209,6 +209,8 @@ def update_remote_auth(body: RemoteAuthUpdateBody, request: Request, response: R
 
         # 关闭密码锁前，必须先停掉外网通道，杜绝未鉴权暴露到公网
         if not body.enabled:
+            if LAN_ENABLED:
+                raise HTTPException(status_code=400, detail="切回仅本机模式后才能关闭访问口令")
             if tunnel_state.get("status") in ("running", "starting"):
                 raise HTTPException(status_code=400, detail="请先关闭外网随行通道，再关闭访问密码锁！")
             _save_settings(conn, {"remote_auth_enabled": "0"})
@@ -329,7 +331,7 @@ def get_remote_qr(url: str = Query(..., min_length=5, max_length=300)):
     target = url.strip().rstrip("/")
     allowed_urls: set[str] = set()
     for ip in get_local_lan_ips():
-        base = f"http://{ip}:8765"
+        base = f"http://{ip}:{SERVER_PORT}"
         allowed_urls.add(base)
         allowed_urls.add(f"{base}/?tab=bot")
 
