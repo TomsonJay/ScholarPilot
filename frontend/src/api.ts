@@ -1180,9 +1180,9 @@ export const api = {
       method: "POST",
     }),
 
-  batchStudioWrongsToBook: (toolId: number) =>
+  batchStudioWrongsToBook: (toolId: number, attemptId?:number) =>
     request<{ ok: boolean; added_count: number; skipped_count: number }>(
-      `/api/studio/tools/${toolId}/wrongs-to-book`,
+      `/api/studio/tools/${toolId}/wrongs-to-book` + (attemptId ? "?attempt_id="+attemptId : ""),
       { method: "POST" }
     ),
 

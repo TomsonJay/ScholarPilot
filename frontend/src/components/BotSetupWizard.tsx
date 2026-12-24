@@ -438,7 +438,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
       badgeCls: "bg-sky-50 text-sky-700",
       title: `${platform === "feishu" ? "飞书" : "钉钉"}长连接双向机器人（真正免公网隧道！）`,
       desc: "先在平台创建应用并授权，连接后通过私聊确认身份。",
-      navTitles: ["领养机器人", "只抄两个框", "开长连接开关", "一键拨通开聊"],
+      navTitles: ["领养机器人", "应用凭据", "开长连接开关", "一键拨通开聊"],
     },
     plan3: {
       badge: "在个人微信里对话",
@@ -805,7 +805,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
               {STEP_META[activePlan].navTitles.map((label, idx) => {
                 const isCur = idx === stepIndex;
-                const isDone = idx < stepIndex;
+                const isDone = false; // 浏览教程不能作为验证凭证
                 return (
                   <button
                     key={label}
@@ -845,10 +845,10 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                 <>
                   {plan1Mode === "email" ? (
                     <>
-                      <h3 className="text-lg font-extrabold text-slate-900">用 QQ 邮箱 + 微信「QQ邮箱提醒」（0 元永久免费）</h3>
+                      <h3 className="text-lg font-extrabold text-slate-900">用 QQ 邮箱 + 微信「QQ邮箱提醒」</h3>
                       <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
                         <div className="font-extrabold mb-1">💡 操作提示</div>
-                        那些第三方推送网站开始收实名费了，咱们不花冤枉钱！腾讯微信里自带官方的<strong>「QQ邮箱提醒」</strong>功能——电脑用你自己的 QQ 邮箱给自己发信，微信秒弹窗！永久免费、不限条数、永不跑路！
+                        使用邮箱授权码发送测试邮件。微信提醒取决于邮箱和手机的通知设置，收到测试后再确认启用。
                       </div>
                       <ol className="space-y-2 text-xs text-slate-700">
                         <li className="flex gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
@@ -979,7 +979,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                         }
                       >
                         {(plan1Mode === "email" ? botConfig.email_push?.last_test_ok : botConfig.ntfy_push?.last_test_ok)
-                          ? "✅ 上次测试平台已接受"
+                          ? "✅ 平台已接受上次测试"
                           : "等待点火"}
                       </span>
                     </div>
@@ -1611,14 +1611,14 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                   setStepIndex((i) => i + 1);
                 } else {
                   setActivePlan(null);
-                  onToast("ok", "恭喜通关！已返回方案总览页。");
+                  onToast("ok", "已返回接入总览，请按实际收发结果确认状态。");
                 }
               }}
               className={`px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
                 stepIndex === 3 ? "bg-emerald-600 hover:bg-emerald-700" : "bg-indigo-600 hover:bg-indigo-700"
               }`}
             >
-              {stepIndex === 3 ? "🎉 完成配置，返回总览" : "这一步做好了，下一步 →"}
+              {stepIndex === 3 ? "返回总览" : "查看下一步 →"}
             </button>
           </div>
         </div>
@@ -1698,7 +1698,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
               </span>
               <div className="font-bold text-slate-900">💬 翻译成人话：</div>
               <p className="text-slate-600 leading-relaxed">
-                九成是顺序反了或外网通道没开！请确认：① 方案 3 第 1 步已开启外网通道；② 先在本页面点「保存测试号全部参数」，再去测试号网页点绿色的「提交」。
+                请核对接入顺序和外网通道：① 方案 3 第 1 步已开启外网通道；② 先在本页面点「保存测试号全部参数」，再去测试号网页点绿色的「提交」。
               </p>
             </div>
 
@@ -1708,7 +1708,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
               </span>
               <div className="font-bold text-slate-900">💬 翻译成人话：</div>
               <p className="text-slate-600 leading-relaxed">
-                99% 是忘了开放平台最后那一下<strong>「创建版本并发布」</strong>，或者事件订阅里不小心选了“填写请求网址”而不是「使用长连接接收事件」。改好重发布一次立刻就好！
+                请检查是否已在开放平台完成<strong>「创建版本并发布」</strong>，或者事件订阅里不小心选了“填写请求网址”而不是「使用长连接接收事件」。修改后重新发布，再验证收发。
               </p>
             </div>
           </div>

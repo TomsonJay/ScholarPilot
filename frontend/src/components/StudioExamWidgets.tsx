@@ -703,7 +703,7 @@ export function ExamReportModal({
         {/* 各大题得分条形图 */}
         <div className="space-y-2">
           <div className="text-xs font-bold text-slate-700">各大题得分明细</div>
-          {report.section_stats.map((sec) => {
+          {report.section_stats.filter(sec=>sec.full_points>0).map((sec) => {
             const pct = sec.full_points > 0 ? Math.min(100, Math.round((sec.earned_points / sec.full_points) * 100)) : 0;
             return (
               <div key={sec.section_id} className="space-y-1 text-xs">
@@ -735,7 +735,7 @@ export function ExamReportModal({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !report.full_score}
             onClick={onSyncScore}
             className="py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer disabled:opacity-45"
           >
@@ -1284,6 +1284,7 @@ export function NewStudioToolModal({
                       setErrMsg("");
                       try {
                         if (sampleMode === "clone") {
+                          if (!window.confirm("仿卷分析可能把样卷文字或图片发送给已配置的模型并产生费用。是否继续？")) return;
                           const bp = await onAnalyzeSample({
                             title: impTitle.trim() || "上传样卷",
                             raw_text: impText,
