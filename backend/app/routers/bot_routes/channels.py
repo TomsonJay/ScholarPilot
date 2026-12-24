@@ -501,7 +501,7 @@ async def wizard_test_wechat_mp(body: WechatMpTestBody):
     if not (app_id and app_secret):
         raise HTTPException(status_code=400, detail="请先填好测试号 AppID 和 AppSecret 并点保存")
     if not openid:
-        raise HTTPException(status_code=400, detail="还没捕获到你的微信号！请先用微信关注测试号并给它发一句「你好」。")
+        raise HTTPException(status_code=400, detail="请先关注测试号，私发配对码并在本机输入回执。")
 
     title = "ScholarPilot 通道测试"
     content = "本次测试编号 " + secrets.token_hex(4)

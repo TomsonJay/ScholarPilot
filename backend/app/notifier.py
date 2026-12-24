@@ -74,7 +74,7 @@ async def send_wechat_mp_custom_message(app_id: str, app_secret: str, openid: st
     """
     uid = openid.strip()
     if not uid:
-        raise RuntimeError("尚未绑定微信用户！请用手机微信关注测试号后，先给测试号发一句「你好」。")
+        raise RuntimeError("请先关注测试号，私发配对码并在本机输入回执。")
 
     token = await _get_wechat_mp_access_token(app_id, app_secret)
     text = (content or "").strip() or "收到！"

@@ -23,7 +23,7 @@ from app.pairing import receive
 from app.bot_brain import handle_bot_message
 from app.database import db_session, now_iso
 from app.logger import get_logger
-from app.utils import get_app_settings_map, upsert_app_settings
+from app.utils import get_app_settings_map
 
 logger = get_logger("stream_bots")
 
@@ -33,14 +33,6 @@ DINGTALK_API_BASE = "https://api.dingtalk.com"
 
 # 内存缓存应用访问令牌：{(platform, app_id, secret): (token, expire_ts)}
 _APP_TOKEN_CACHE: dict[tuple[str, str, str], tuple[str, float]] = {}
-
-
-def _save_bot_runtime_settings(updates: dict[str, str]) -> None:
-    """将长连接捕获到的最近会话目标 ID 持久化写入 app_settings，供主动推送复用。"""
-    if not updates:
-        return
-    with db_session() as conn:
-        upsert_app_settings(conn, updates, ts=now_iso())
 
 
 # =============================================================================
@@ -266,7 +258,7 @@ async def send_feishu_app_message(
 ) -> None:
     """通过飞书自建应用主动向用户或会话推送消息（用于早晚报与 DDL 提醒）。"""
     if not receive_id.strip():
-        raise RuntimeError("还没有捕获到你的飞书会话 ID！请先在手机飞书里给机器人发一句「你好」，系统会自动记住你。")
+        raise RuntimeError("请先在本机生成配对码，通过飞书私聊取得回执后确认绑定。")
     token = await _get_feishu_tenant_token(app_id, app_secret)
     async with httpx.AsyncClient(timeout=15.0, trust_env=True) as client:
         resp = await client.post(
@@ -321,7 +313,7 @@ async def send_dingtalk_app_message(
 ) -> None:
     """通过钉钉机器人单聊接口主动向用户推送早晚报或课程提醒。"""
     if not staff_id.strip():
-        raise RuntimeError("还没有捕获到你的钉钉账号 ID！请先在手机钉钉里给机器人发一句「你好」，系统会自动记住你。")
+        raise RuntimeError("请先在本机生成配对码，通过钉钉私聊取得回执后确认绑定。")
     token = await _get_dingtalk_access_token(client_id, client_secret)
     code = (robot_code or client_id).strip()
     async with httpx.AsyncClient(timeout=15.0, trust_env=True) as client:
