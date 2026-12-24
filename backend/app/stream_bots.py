@@ -716,7 +716,6 @@ class DingTalkStreamRunner:
         self._last_message_at = now_iso()
 
         staff_id = str(data.get("senderStaffId") or data.get("senderId") or "").strip()
-        robot_code = str(data.get("robotCode") or self._client_id).strip()
         session_webhook = str(data.get("sessionWebhook") or "").strip()
 
         text_content = str((data.get("text") or {}).get("content") or "").strip()

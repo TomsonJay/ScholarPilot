@@ -44,7 +44,9 @@ export function GoalForm({
             target_date: f.get("date") || "",
             chapter: f.get("chapter"),
             enabled: f.has("enabled"),
-            syllabus_id: book || null,
+            syllabus_id: book > 0 ? book : null,
+            book_title: f.get("book_title") || "",
+            chapter_list: f.get("chapters") || "",
             node_id: Number(f.get("node")) || null,
             spec: Object.fromEntries(Object.keys(kinds).map((k) => [k, Number(f.get(k))])),
           });
@@ -90,6 +92,7 @@ export function GoalForm({
           教材版本
           <select value={book} onChange={(e) => setBook(Number(e.target.value))}>
             <option value={0}>自行指定章节</option>
+            <option value={-1}>本地录入教材目录</option>
             {view.books.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.book_title} · #{b.id}
@@ -114,6 +117,18 @@ export function GoalForm({
           </datalist>
         </label>
       </div>
+      {book === -1 && (
+        <>
+          <label>
+            书名与版本
+            <input name="book_title" required maxLength={100} placeholder="例如 计算机网络 · 第 8 版" />
+          </label>
+          <label>
+            目录，每行一个章节
+            <textarea name="chapters" required maxLength={12000} placeholder={"网络层\n运输层\n应用层"} />
+          </label>
+        </>
+      )}
       {!!space && (
         <label>
           关联知识点
@@ -304,6 +319,28 @@ export function Materials({
     }
   }
   const items = preview?.items || bank?.items || [];
+  const spec = { choice: 0, multi_choice: 0, judge: 0 };
+  for (const it of items) if (Object.prototype.hasOwnProperty.call(spec, it.atomType)) spec[it.atomType]++;
+  const sampleTotal = spec.choice + spec.multi_choice + spec.judge;
+  async function applySample() {
+    setBusy(true);
+    try {
+      await study("/goals", {
+        id: goal.id,
+        space_id: goal.space_id,
+        chapter: goal.chapter,
+        enabled: !!goal.enabled,
+        node_id: goal.node_id,
+        syllabus_id: goal.syllabus_id,
+        spec,
+      });
+      done("已采用样卷题型数量，题库未新增题目。");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   const pending = (it: Question) => it.content.answer_status !== "verified" || !!it.conflict;
   const filtered = items
     .filter((it) => all || pending(it))
@@ -372,6 +409,18 @@ export function Materials({
           <strong>
             已核对 {preview.verified}　待核对 {preview.pending}　重复 {preview.duplicates}
           </strong>
+          {sampleTotal > 0 && sampleTotal <= 100 && (
+            <details>
+              <summary>只参考样卷题型</summary>
+              <p>
+                识别出单选 {spec.choice}、多选 {spec.multi_choice}、判断 {spec.judge}
+                。请核对题型后再替换模拟卷的题量设置。不会导入原题。
+              </p>
+              <button className="sp-secondary" onClick={applySample} disabled={busy}>
+                仅采用题型数量
+              </button>
+            </details>
+          )}
           {preview.candidates.length > 0 && (
             <details>
               <summary>匹配的知识点与笔记（仅供参考）</summary>

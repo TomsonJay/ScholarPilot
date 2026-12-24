@@ -18,7 +18,6 @@ export function PairControl({ platform, refresh }: { platform: string; refresh: 
         .then((r) => {
           if (alive) {
             setPair(r);
-            setError("");
           }
         })
         .catch((e) => {

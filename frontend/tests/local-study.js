@@ -74,4 +74,4 @@ async (page) => {
   await button("回顾").click();
   await page.getByText(/答对 1 \/ 10 题/).waitFor();
   return { open_ms: times, passed: true };
-};
+}

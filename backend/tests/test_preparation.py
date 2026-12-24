@@ -335,3 +335,20 @@ class StudyTest(unittest.TestCase):
         self.assertEqual(r.status_code, 409)
         self.assertFalse(work_once())
         self.assertEqual(self.get()["goals"][0]["total"], 0)
+
+    def test_local_directory_and_sample_only(self):
+        course = dict(
+            self.goal,
+            chapter_list="网络层\n运输层\n应用层",
+            book_title="计网 1.0",
+            enabled=False,
+        )
+        gid = self.post("/goals", course)["id"]
+        view = self.get()
+        self.assertEqual(view["books"][-1]["chapters"][1], "运输层")
+        goal = next(g for g in view["goals"] if g["id"] == gid)
+        self.assertEqual(goal["syllabus_id"], view["books"][-1]["id"])
+        self.assertEqual(goal["total"], 0)
+        r = self.client.post(BASE + f"/goals/{gid}/import", data={"text": DEMO})
+        self.assertEqual(r.json()["verified"], 36)
+        self.assertEqual(self.get(f"/goals/{gid}/questions")["items"], [])

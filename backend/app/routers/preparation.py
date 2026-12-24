@@ -104,6 +104,8 @@ class Goal(BaseModel):
     chapter: str = Field(min_length=1, max_length=80)
     enabled: bool = False
     syllabus_id: int | None = None
+    book_title: str = Field(default="", max_length=100)
+    chapter_list: str = Field(default="", max_length=12000)
     node_id: int | None = None
     spec: dict[Literal["choice", "multi_choice", "judge"], int] = {}
 
@@ -131,6 +133,26 @@ def save_goal(body: Goal):
             raise HTTPException(400, "请选择备考空间或输入名称")
         if body.syllabus_id:
             get(db, "textbook_syllabi", body.syllabus_id)
+        elif body.book_title.strip():
+            names = list(
+                dict.fromkeys(
+                    n.strip() for n in body.chapter_list.splitlines() if n.strip()
+                )
+            )
+            if (
+                body.chapter.strip() not in names
+                or any(len(n) > 100 for n in names)
+                or len(names) > 200
+            ):
+                raise HTTPException(
+                    400, "请按行填写目录，所选章节必须在目录内（最多 200 行）"
+                )
+            chapters = [{"name": n, "sections": []} for n in names]
+            body.syllabus_id = db.execute(
+                """INSERT INTO textbook_syllabi(book_title,chapters_json,style_notes,created_at,updated_at)
+                                           VALUES(?,?,?,?,?)""",
+                (body.book_title.strip(), dump(chapters), "本地录入目录", ts, ts),
+            ).lastrowid
         if body.node_id and get(db, "knowledge_nodes", body.node_id)["space_id"] != sid:
             raise HTTPException(400, "知识点不在当前空间")
         values = (
