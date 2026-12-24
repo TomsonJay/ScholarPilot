@@ -73,5 +73,27 @@ async (page) => {
   await button("返回备卷").click();
   await button("回顾").click();
   await page.getByText(/答对 1 \/ 10 题/).waitFor();
-  return { open_ms: times, passed: true };
+  // Check the local shortcut after chat history reloads, without any model or live recipient.
+  await page.goto(new URL("/?tab=bot", page.url()).href);
+  await page.getByText(/尚未配置模型。/).waitFor();
+  await button("“我的备卷”").click();
+  const queryResult = page.getByText(/卷 \d+ · 运输层 · 章节练习/);
+  await queryResult.waitFor();
+  await page.reload();
+  await queryResult.waitFor();
+  await page.getByText(/卷 \d+ · 运输层 · 模拟卷/).waitFor();
+  await button("前往本地备卷").click();
+  await button("开始模考").waitFor();
+  await page.goto(new URL("/?tab=bot", page.url()).href);
+  await button("主动推送 & 早晚报").click();
+  await button("新增推送通道").click();
+  await page.getByRole("textbox", { name: "通道名称" }).fill("未配对演示通道");
+  await page.getByRole("combobox", { name: "通道类型" }).selectOption("wecom_app");
+  await page.getByText(/应用提醒只发给已配对的个人账号/).waitFor();
+  if (await page.locator('input[value="@all"]').count()) throw Error("Unexpected broadcast input");
+  await button("保存通道").click();
+  await page.getByText("已保存，等待测试。确认收到前暂停推送。").waitFor();
+  const toggle = page.getByRole("checkbox", { name: "启用", exact: true });
+  if (!(await toggle.isDisabled()) || (await toggle.isChecked())) throw Error("Unconfirmed push channel");
+  return { open_ms: times, local_chat: true, unconfirmed_disabled: true, passed: true };
 }

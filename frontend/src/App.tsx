@@ -455,7 +455,7 @@ export default function App() {
             {dashboard?.llm_ready ? (
               <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                已就绪
+                已配置
               </span>
             ) : (
               <button
@@ -571,7 +571,7 @@ export default function App() {
           {activeTab === "schedule" && <SchedulePage onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
           {activeTab === "events" && <EventsPage onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
           {activeTab === "radar" && <RadarPage onDataChanged={refreshDashboard} />}
-          {activeTab === "bot" && <BotPage onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
+          {activeTab === "bot" && <BotPage modelConfigured={dashboard?.llm_ready} onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
           {activeTab === "studio" && <StudyPage tid={paperId} onDataChanged={refreshDashboard} />}
           {activeTab === "notes" && <NotesPage onDataChanged={refreshDashboard} />}
           {activeTab === "spaces" && <SpacesPage onDataChanged={refreshDashboard} />}
@@ -706,7 +706,7 @@ export default function App() {
                 {dashboard?.llm_ready ? (
                   <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    AI 已就绪
+                    AI 已配置
                   </span>
                 ) : (
                   <button

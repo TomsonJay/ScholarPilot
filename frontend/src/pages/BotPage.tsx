@@ -29,25 +29,26 @@ import type {
 } from "../types";
 
 interface Props {
+  modelConfigured?: boolean;
   onDataChanged: () => void;
   onNavigate: (tab: TabKey) => void;
 }
 
-const CHANNEL_TYPE_OPTIONS: Array<{ value: PushChannelType; label: string; desc: string }> = [
-  { value: "email_smtp", label: "QQ/163 邮箱提醒（微信直达 · 0元永久免费）", desc: "配好 QQ 邮箱授权码并开微信「QQ邮箱提醒」，零费用秒收早晚报" },
-  { value: "ntfy", label: "ntfy 手机推送（免费免实名）", desc: "开源免费，安卓/苹果 App 订阅频道即收" },
-  { value: "feishu_app", label: "飞书长连接应用推送", desc: "配合方案 2 使用，自动推给最近对话的飞书会话" },
-  { value: "dingtalk_app", label: "钉钉长连接应用推送", desc: "配合方案 2 使用，自动推给最近对话的钉钉账号" },
-  { value: "wechat_mp_app", label: "微信测试号直推", desc: "配合方案 3 使用，走客服消息或模板消息直达微信" },
-  { value: "wecom_app", label: "微信直推（企微应用）", desc: "在微信里直接收到 AI 助手的消息与早晚报" },
-  { value: "wecom_webhook", label: "企业微信群机器人", desc: "适合建一个专属个人通知群" },
-  { value: "dingtalk", label: "钉钉群机器人", desc: "支持加签安全校验" },
-  { value: "feishu", label: "飞书群机器人", desc: "支持富文本与签名校验" },
-  { value: "bark", label: "Bark（iPhone 推送 · 免费）", desc: "苹果手机极速弹窗" },
-  { value: "windows_toast", label: "Windows 电脑右下角弹窗", desc: "电脑开着但关了网页也能弹出提醒" },
-  { value: "pushplus", label: "PushPlus（第三方需付费实名认证）", desc: "目前该平台要求付费实名认证，建议优先使用免费邮箱提醒或 ntfy" },
-  { value: "serverchan", label: "Server酱（免费版限额极少）", desc: "填写 SendKey 即可推送" },
-  { value: "custom_webhook", label: "自定义 Webhook", desc: "发送标准 JSON 到任意服务" },
+const CHANNEL_TYPE_OPTIONS: Array<{ value: PushChannelType; label: string }> = [
+  { value: "email_smtp", label: "QQ/163 邮箱提醒" },
+  { value: "ntfy", label: "ntfy 手机推送" },
+  { value: "feishu_app", label: "飞书应用私聊" },
+  { value: "dingtalk_app", label: "钉钉应用私聊" },
+  { value: "wechat_mp_app", label: "微信测试号" },
+  { value: "wecom_app", label: "企业微信应用私聊" },
+  { value: "wecom_webhook", label: "企业微信群机器人" },
+  { value: "dingtalk", label: "钉钉群机器人" },
+  { value: "feishu", label: "飞书群机器人" },
+  { value: "bark", label: "Bark（iPhone 推送）" },
+  { value: "windows_toast", label: "Windows 电脑弹窗" },
+  { value: "pushplus", label: "PushPlus" },
+  { value: "serverchan", label: "Server酱" },
+  { value: "custom_webhook", label: "自定义 Webhook" },
 ];
 
 const SCENE_OPTIONS = [
@@ -57,7 +58,7 @@ const SCENE_OPTIONS = [
   { key: "digest", label: "每日早晚报" },
 ];
 
-export function BotPage({ onDataChanged, onNavigate }: Props) {
+export function BotPage({ modelConfigured, onDataChanged, onNavigate }: Props) {
   const [subTab, setSubTab] = useState<"chat" | "skills" | "wechat" | "push">("chat");
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -239,9 +240,12 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
           channel_type: chType,
           config: chConfig,
           scenes: chScenes,
-          is_enabled: true,
+          is_enabled: chType === "windows_toast",
         });
-        setToast({ type: "ok", text: "新推送通道已创建！" });
+        setToast({
+          type: "ok",
+          text: chType === "windows_toast" ? "已启用电脑弹窗。" : "通道已保存。请先测试，再在本机确认收到。",
+        });
       }
       setShowChannelModal(false);
       await loadAll();
@@ -292,7 +296,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
     <div className="space-y-4">
       {/* 顶部子标签切换 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200/80 shadow-2xs">
           <button
             onClick={() => setSubTab("chat")}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition ${
@@ -363,7 +367,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-400 truncate">
-                  聊天的同时能直接帮你记日程、写笔记、查日程表、盯网站和看行情
+                  输入“我的备卷”可直接查询本地试卷
                 </div>
               </div>
             </div>
@@ -391,14 +395,20 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
               <div className="py-8 text-center space-y-4 max-w-lg mx-auto">
                 <div className="flex justify-center">{renderAvatar("w-14 h-14 rounded-2xl text-xl")}</div>
                 <div className="text-sm text-slate-600">
-                  嗨！我是<span className="font-bold text-indigo-700">{botName}</span>，已经连上你在设置里配好的大模型 API 啦！试试这样跟我说话：
+                  我是<span className="font-bold text-indigo-700">{botName}</span>。
+                  {modelConfigured === undefined
+                    ? "可以先查本地备卷。"
+                    : modelConfigured
+                      ? "已配置模型。查询备卷在本机完成，其他对话可能发送到所选模型。"
+                      : "尚未配置模型。可以在本机查备卷、看今天的课表或复习错题。"}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
                   {[
-                    "今天和明天有什么课？",
-                    "帮我记一下后天晚上8点前交作业",
-                    "把我刚才的想法存进消息暂存箱",
-                    "帮我搜一个适合盯梢的官网并告诉我",
+                    "我的备卷",
+                    "今天有什么课？",
+                    ...(modelConfigured
+                      ? ["帮我记一下后天晚上8点前交作业", "把我刚才的想法存进消息暂存箱"]
+                      : ["复习错题", "抽背 2 张闪卡"]),
                   ].map((prompt) => (
                     <button
                       key={prompt}
@@ -465,14 +475,24 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                               )}
                             </div>
                           ))}
-                        <button
-                          type="button"
-                          onClick={() => handleSaveReplyToWrong(m.content)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700 cursor-pointer transition"
-                          title="把这段讲解存进错题复盘本"
-                        >
-                          <Sparkles className="w-3 h-3" /> 一键收进错题本
-                        </button>
+                        {m.channel === "web_papers" ? (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate("studio")}
+                            className="min-h-11 px-3 rounded-lg bg-sky-50 text-sm text-sky-800 hover:bg-sky-100 cursor-pointer"
+                          >
+                            前往本地备卷
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSaveReplyToWrong(m.content)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700 cursor-pointer transition"
+                            title="把这段讲解存进错题复盘本"
+                          >
+                            <Sparkles className="w-3 h-3" /> 一键收进错题本
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -608,7 +628,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
 
             {notif.channels.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">
-                还没有添加推送通道～ 推荐加一个「企业微信群机器人」「PushPlus 微信直达」或「Windows 电脑弹窗」来试试看！
+                尚未添加通道。只在本机接收可选 Windows 电脑弹窗。发送到其他设备前，请先测试并确认接收人。
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -628,8 +648,13 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                         <input
                           type="checkbox"
                           checked={ch.is_enabled}
+                          disabled={!ch.is_enabled && ch.channel_type !== "windows_toast" && !ch.confirmed_at}
                           onChange={async () => {
-                            await api.updatePushChannel(ch.id, { is_enabled: !ch.is_enabled });
+                            try {
+                              await api.updatePushChannel(ch.id, { is_enabled: !ch.is_enabled });
+                            } catch (err) {
+                              setToast({ type: "err", text: err instanceof Error ? err.message : "切换通道失败" });
+                            }
                             await loadAll();
                           }}
                         />
@@ -648,7 +673,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                     {ch.channel_type !== "windows_toast" && <Receipt channel={{...ch,channel_id:ch.id}} refresh={loadAll}/>}
                     {ch.last_tested_at && (
                       <div className={`text-[11px] ${ch.last_test_ok ? "text-emerald-600" : "text-rose-600"}`}>
-                        上次测试（{ch.last_tested_at.slice(5, 16)}）：{ch.last_test_ok ? "发送成功" : ch.last_error}
+                        上次测试（{ch.last_tested_at.slice(5, 16)}）：{ch.last_test_ok ? (ch.channel_type === "windows_toast" ? "已请求系统通知" : "平台已接受") : ch.last_error}
                       </div>
                     )}
 
@@ -663,6 +688,8 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                               text: res.ok ? `【${ch.name}】测试消息已发出，快去看看收到没！` : `发送失败：${res.error}`,
                             });
                             await loadAll();
+                          } catch (err) {
+                            setToast({ type: "err", text: err instanceof Error ? err.message : "测试失败，请重试" });
                           } finally {
                             setTestingChannelId(null);
                           }
@@ -841,7 +868,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                             : "bg-rose-50 text-rose-700"
                         }`}
                       >
-                        {lg.status === "sent" ? "已送达" : lg.status === "skipped_dnd" ? "勿扰跳过" : "失败"}
+                        {lg.status === "sent" ? "已发出" : lg.status === "skipped_dnd" ? "勿扰跳过" : "失败"}
                       </span>
                       <span className="text-[11px] text-slate-400">{lg.created_at.slice(5, 16)}</span>
                     </div>
@@ -856,7 +883,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
       {/* 新增 / 编辑推送通道弹窗 */}
       {showChannelModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900">{editingChannelId ? "编辑推送通道" : "新增推送通道"}</h3>
               <button onClick={() => setShowChannelModal(false)} className="p-1 text-slate-400 cursor-pointer">
@@ -1000,16 +1027,13 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                   />
                 </label>
               )}
-              {chType === "wecom_app" && (
+              {["wecom_app", "feishu_app", "dingtalk_app", "wechat_mp_app"].includes(chType) && (
                 <div className="rounded-xl bg-emerald-50 p-3 text-emerald-800">
-                  此通道自动复用「微信 / 机器人接入」里填写的企业微信应用凭据，默认接收人：
-                  <input
-                    type="text"
-                    value={chConfig.touser || "@all"}
-                    onChange={(e) => setChConfig({ ...chConfig, touser: e.target.value })}
-                    className="mt-1.5 w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-slate-800"
-                  />
+                  应用提醒只发给已配对的个人账号。请先在“微信 / 机器人接入”中完成私聊配对，再测试通道。
                 </div>
+              )}
+              {["wecom_webhook", "dingtalk", "feishu"].includes(chType) && (
+                <p className="text-amber-800">群内成员都能看到提醒。请核对群成员和消息内容后再发送。</p>
               )}
               {chType === "windows_toast" && (
                 <div className="rounded-xl bg-slate-50 p-3 text-slate-600">

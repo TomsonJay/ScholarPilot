@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.answer_rules import answer_known, set_answer
 from app.database import db_session, now_iso
-from app.preparation import replenish, revise
+from app.preparation import available_papers, replenish, revise
 from app.studio.compiler import serialize_tool_detail
 from app.studio.grader import _grade_objective_item, evaluate_and_submit_exam
 from app.study_bank import (
@@ -65,15 +65,7 @@ def overview():
                            WHERE j.revision=g.revision AND j.id IN
                            (SELECT MAX(id) FROM preparation_jobs GROUP BY goal_id,kind) ORDER BY j.id DESC""",
         )
-        papers = rows(
-            db,
-            """SELECT p.*, t.title, count(i.id) AS total,
-                         sum(CASE WHEN i.user_state_json!='{}' THEN 1 ELSE 0 END) AS answered,
-                         MIN(CASE WHEN i.user_state_json='{}' THEN i.global_index+1 END) AS next
-                         FROM paper_versions p JOIN studio_tools t ON p.tool_id=t.id
-                         JOIN studio_items i ON i.tool_id=p.tool_id WHERE p.state IN ('active','ready')
-                         GROUP BY p.tool_id ORDER BY p.state,t.updated_at DESC,p.tool_id""",
-        )
+        papers = available_papers(db)
         attempts = rows(
             db,
             """SELECT a.id,a.tool_id,t.title,a.updated_at,p.goal_id,

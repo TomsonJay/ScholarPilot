@@ -70,7 +70,7 @@ class PushplusWizardBody(BaseModel):
 
 
 class EmailWizardBody(BaseModel):
-    """方案 1（永久免费主力）：QQ / 163 邮箱 SMTP → 微信自带「QQ邮箱提醒」配置体。"""
+    """邮箱 SMTP 提醒设置。"""
 
     email: str = Field(..., min_length=5, max_length=120)
     auth_code: str = Field(default="", max_length=128)

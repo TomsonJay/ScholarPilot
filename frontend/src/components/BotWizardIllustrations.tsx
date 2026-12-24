@@ -126,34 +126,34 @@ export function WizardIllustration(props: WizardIllustrationProps) {
   const pIdLabel = platform === "feishu" ? "App ID" : "Client ID (AppKey)";
   const pSecLabel = platform === "feishu" ? "App Secret" : "Client Secret";
 
-  // ===================== 方案 1：4 步插图（0 元永久免费：QQ邮箱微信提醒 / ntfy） =====================
+  // ===================== 方案 1：邮箱与 ntfy 接入示意 =====================
   if (plan === "plan1") {
     if (stepIndex === 0) {
       if (plan1Mode === "ntfy") {
         return (
-          <SvgWindowShell title="ntfy · 零注册免实名 10 秒手机弹窗">
+          <SvgWindowShell title="ntfy · 订阅提醒频道">
             <rect x="24" y="54" width="276" height="276" rx="12" fill="#f8fafc" stroke="#e2e8f0" />
             <text x="44" y="84" fontSize="13.5" fontWeight="800" fill="#0f172a">
-              1. 手机装个免费开源 App：ntfy
+              1. 手机安装 ntfy
             </text>
             <text x="44" y="108" fontSize="11.5" fill="#475569">
-              • 不用手机号、不用微信扫码、不用实名
+              • 选择与电脑相同的服务器
             </text>
             <text x="44" y="128" fontSize="11.5" fill="#475569">
-              • 苹果 App Store / 安卓酷安 F-Droid 都有
+              • 检查手机的通知权限
             </text>
             <rect x="44" y="148" width="236" height="156" rx="12" fill="#ffffff" stroke="#cbd5e1" />
             <text x="62" y="176" fontSize="12.5" fontWeight="800" fill="#059669">
-              2. 给自己起一个秘密频道名
+              2. 设置接收频道
             </text>
             <text x="62" y="200" fontSize="11.5" fill="#475569">
-              例如：sp_tom_9821（越像密码越好）
+              请使用独立的频道名
             </text>
             <text x="62" y="222" fontSize="11.5" fill="#475569">
-              只要两边填一样的频道名，电脑一发，
+              核对订阅范围后发送测试消息，
             </text>
             <text x="62" y="242" fontSize="11.5" fill="#475569">
-              你的手机 1 秒就会震动弹窗！
+              实际收到后再启用提醒。
             </text>
             <rect x="62" y="258" width="200" height="32" rx="8" fill="#ecfdf5" stroke="#6ee7b7" />
             <text x="162" y="278" textAnchor="middle" fontSize="12" fontWeight="700" fill="#065f46">
@@ -190,7 +190,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
       }
 
       return (
-        <SvgWindowShell title="QQ邮箱网页版 · 免费领 16 位授权码 + 打开微信提醒">
+        <SvgWindowShell title="QQ邮箱网页版 · 生成授权码并设置提醒">
           {/* 左半边：QQ邮箱网页版开启 SMTP */}
           <rect x="20" y="52" width="356" height="282" rx="12" fill="#ffffff" stroke="#cbd5e1" />
           <rect x="20" y="52" width="356" height="36" rx="12" fill="#1d4ed8" />
@@ -199,7 +199,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             QQ 邮箱网页版 → 设置 → 账号
           </text>
           <text x="36" y="112" fontSize="12" fontWeight="800" fill="#0f172a">
-            POP3 / IMAP / SMTP 服务（免费！）
+            POP3 / IMAP / SMTP 服务
           </text>
           <rect x="36" y="124" width="324" height="72" rx="10" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="48" y="146" fontSize="11.5" fill="#334155">
@@ -268,11 +268,11 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             机器人昵称：{botName}
           </text>
           <text x="60" y="150" fontSize="12" fill={pushConfigured ? "#059669" : "#d97706"} fontWeight="700">
-            {pushConfigured ? `✓ ${plan1Mode === "ntfy" ? "ntfy 免费频道" : "免费邮箱通道"}已保存` : "⏳ 请先填入并保存暗号"}
+            {pushConfigured ? `✓ ${plan1Mode === "ntfy" ? "ntfy 频道" : "邮箱通道"}已保存` : "⏳ 请先填入并保存暗号"}
           </text>
           <rect x="46" y="184" width="236" height="42" rx="10" fill="#059669" />
           <text x="164" y="210" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">
-            🔔 点这里测试发一条免费提醒
+            🔔 发送测试提醒
           </text>
           <text x="46" y="256" fontSize="11.5" fill="#64748b">
             以后自动推送：早 7:50 早报
@@ -293,7 +293,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             {plan1Mode === "ntfy" ? "N" : "邮"}
           </text>
           <text x="444" y="118" fontSize="12" fontWeight="800" fill="#0f172a">
-            {plan1Mode === "ntfy" ? "ntfy 免费通知" : "微信 · QQ邮箱提醒"}
+            {plan1Mode === "ntfy" ? "ntfy 通知" : "微信 · QQ邮箱提醒"}
           </text>
           <text x="416" y="139" fontSize="11.5" fontWeight="700" fill="#059669">
             🔔 {botName}测试通知
@@ -309,7 +309,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             💬 聊天点手机桌面小图标
           </text>
           <text x="497" y="229" textAnchor="middle" fontSize="11" fill="#047857">
-            下一步教你 10 秒装好它
+            下一步查看手机访问说明
           </text>
 
           <SvgRedFocus x={42} y={180} w={244} h={50} num="1" labelText="① 点左侧保存并测试" />

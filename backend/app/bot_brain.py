@@ -832,6 +832,37 @@ async def _run_react_round2(
     return reply2, actions2, extra2
 
 
+def _paper_lookup(session_id: str, channel: str, text: str) -> dict[str, Any] | None:
+    """本地查卷。网页从历史接口重载结果，外部私聊直接使用回复内容。"""
+    if text not in {"已备试卷", "我的备卷"}:
+        return None
+
+    from app.preparation import available_papers
+
+    with db_session() as conn:
+        lines = [
+            f"卷 {p['tool_id']} · {p['title']}（已答 {p['answered']}/{p['total']}）"
+            for p in available_papers(conn, limit=10)
+        ]
+        reply = "\n".join(lines) or "暂无可练试卷，请在学习画布中启用本地备卷。"
+        result = {"ok": True, "reply": reply, "actions": []}
+        if channel == "web":
+            # 独立标记本地查询，让网页能回看，后续模型会话只取自身通道的历史。
+            ts = now_iso()
+            cur = conn.execute(
+                """INSERT INTO bot_messages (session_id, channel, role, content, actions_json, created_at)
+                   VALUES (?, 'web_papers', 'user', ?, '[]', ?),
+                          (?, 'web_papers', 'assistant', ?, '[]', ?)""",
+                (session_id, text, ts, session_id, reply, ts),
+            )
+            result.update(
+                message_id=cur.lastrowid,
+                bot_name=get_app_settings_map(conn).get("bot_name") or "AI 助手",
+                created_at=ts,
+            )
+        return result
+
+
 async def handle_bot_message(
     session_id: str,
     channel: str,
@@ -848,11 +879,8 @@ async def handle_bot_message(
     if not clean_text and not has_image:
         raise ValueError("消息内容和图片不能同时为空")
 
-    if not has_image and clean_text in {"已备试卷","我的备卷"}:
-        from app.routers.preparation import overview
-        papers = overview()["papers"]
-        lines = [f"卷 {p['tool_id']} · {p['title']}（已答 {p['answered']}/{p['total']}）" for p in papers[:10]]
-        return {"reply": "\n".join(lines) or "暂无可练试卷，请在学习画布中启用本地备卷。", "actions":[]}
+    if not has_image and (result := _paper_lookup(session_id, channel, clean_text)):
+        return result
 
     db_user_text = f"[附图] {clean_text or '请帮我看看这张图'}" if has_image else clean_text
     effective_text = clean_text or "请仔细看这张图片，如果是题目请用大白话分步讲明白解法和易错点；如果是通知请帮我提取要点和截止日期。"
@@ -871,8 +899,8 @@ async def handle_bot_message(
         bot_name = context["bot_name"]
 
         hist_rows = conn.execute(
-            "SELECT role, content FROM bot_messages WHERE session_id = ? ORDER BY id DESC LIMIT 11",
-            (session_id,),
+            "SELECT role, content FROM bot_messages WHERE session_id = ? AND channel = ? ORDER BY id DESC LIMIT 11",
+            (session_id, channel),
         ).fetchall()
         history = [dict(r) for r in reversed(hist_rows[1:])]
         llm_ready = has_active_profile(conn)
@@ -998,6 +1026,11 @@ async def handle_bot_message_stream(
         yield _sse_event("error", {"detail": "消息内容和图片不能同时为空"})
         return
 
+    if not has_image and (result := _paper_lookup(session_id, channel, clean_text)):
+        yield _sse_event("delta", {"text": result["reply"]})
+        yield _sse_event("done", result)
+        return
+
     db_user_text = f"[附图] {clean_text or '请帮我看看这张图'}" if has_image else clean_text
     effective_text = clean_text or "请仔细看这张图片，如果是题目请用大白话分步讲明白解法和易错点；如果是通知请帮我提取要点和截止日期。"
 
@@ -1014,8 +1047,8 @@ async def handle_bot_message_stream(
         context = _build_live_context(conn)
         bot_name = context["bot_name"]
         hist_rows = conn.execute(
-            "SELECT role, content FROM bot_messages WHERE session_id = ? ORDER BY id DESC LIMIT 11",
-            (session_id,),
+            "SELECT role, content FROM bot_messages WHERE session_id = ? AND channel = ? ORDER BY id DESC LIMIT 11",
+            (session_id, channel),
         ).fetchall()
         history = [dict(r) for r in reversed(hist_rows[1:])]
         llm_ready = has_active_profile(conn)

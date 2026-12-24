@@ -52,7 +52,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // 方案 1 状态（0 元永久免费：QQ邮箱微信提醒 / ntfy 极速弹窗）
+  // 方案 1 状态（邮箱 / ntfy）
   const [plan1Mode, setPlan1Mode] = useState<"email" | "ntfy">("email");
   const [emailAddr, setEmailAddr] = useState(botConfig.email_push?.email || "");
   const [emailAuthCode, setEmailAuthCode] = useState("");
@@ -94,7 +94,6 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
   const [wecomToken, setWecomToken] = useState(botConfig.wecom?.token || "");
   const [wecomAesKey, setWecomAesKey] = useState("");
   const [wecomApiBase, setWecomApiBase] = useState(botConfig.wecom?.api_base || "https://qyapi.weixin.qq.com");
-  const [wecomTouser, setWecomTouser] = useState(botConfig.wecom?.default_touser || "@all");
   const [savingGeek, setSavingGeek] = useState(false);
 
   // 同步外部配置更新
@@ -114,7 +113,6 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
     setAgentId(botConfig.wecom?.agent_id || "");
     setWecomToken(botConfig.wecom?.token || "");
     setWecomApiBase(botConfig.wecom?.api_base || "https://qyapi.weixin.qq.com");
-    setWecomTouser(botConfig.wecom?.default_touser || "@all");
   }, [botConfig]);
 
   // 加载实时外网随行状态（用于内联启动隧道和生成二维码）
@@ -229,7 +227,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
     }
   };
 
-  // 方案 1（永久免费版）：绑定 QQ 邮箱或 ntfy 并可选立刻发送真实测试提醒
+  // 方案 1：保存邮箱或 ntfy，按需发送测试提醒
   const handleSavePlan1Push = async (testNow: boolean) => {
     setPlan1Saving(true);
     try {
@@ -277,7 +275,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
             onToast("err", res.error || "ntfy 发送失败，请检查网络后重试");
           }
         } else {
-          onToast("ok", "ntfy 免费推送频道已保存！");
+          onToast("ok", "ntfy 频道已保存。");
         }
       }
     } catch (err) {
@@ -382,7 +380,6 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
         wecom_token: wecomToken.trim(),
         wecom_encoding_aes_key: wecomAesKey.trim() || undefined,
         wecom_api_base: wecomApiBase.trim() || "https://qyapi.weixin.qq.com",
-        wecom_default_touser: wecomTouser.trim() || "@all",
         sync_wecom_push_channel: true,
       });
       setCorpSecret("");
@@ -837,7 +834,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
             <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-3.5">
               <div className="text-xs font-extrabold text-indigo-600">STEP {stepIndex + 1} / 4</div>
 
-              {/* ---------- 方案 1 左侧内容（0 元永久免费：QQ邮箱微信提醒 / ntfy） ---------- */}
+              {/* ---------- 方案 1 左侧内容（邮箱 / ntfy） ---------- */}
               {activePlan === "plan1" && stepIndex === 0 && (
                 <>
                   {plan1Mode === "email" ? (
@@ -872,7 +869,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                       </ol>
                       <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
                         <div className="flex items-center justify-between font-bold text-slate-700">
-                          <span>填写你的免费邮箱与 16 位授权码</span>
+                          <span>填写邮箱与 SMTP 授权码</span>
                           {botConfig.email_push?.configured && (
                             <span className="text-emerald-600">已存：{botConfig.email_push.masked_auth_code}</span>
                           )}
@@ -901,7 +898,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                           disabled={plan1Saving || !emailAddr.trim()}
                           className="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
                         >
-                          {plan1Saving ? "保存中..." : "💾 保存免费邮箱通道，准备下一步点火！"}
+                          {plan1Saving ? "保存中..." : "保存邮箱通道"}
                         </button>
                       </div>
                     </>
@@ -910,13 +907,13 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                       <h3 className="text-lg font-extrabold text-slate-900">用 ntfy（免注册 · 免实名 · 10 秒手机弹窗）</h3>
                       <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
                         <div className="font-extrabold mb-1">💡 操作提示</div>
-                        ntfy 是个开源免费的纯洁通知站：不用手机号、不用微信扫码、不用实名认证！你只需自己瞎编一个不容易撞车的“暗号频道名”，手机 App 订阅它，电脑一发手机就震动！
+                        请在手机和电脑上选择相同的服务器和频道。使用公共频道前先确认谁能订阅，避免把私人课表和截止日期发给他人。
                       </div>
                       <ol className="space-y-2 text-xs text-slate-700">
                         <li className="flex gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                           <span className="w-5 h-5 rounded-full bg-rose-500 text-white font-bold flex items-center justify-center shrink-0">1</span>
                           <span>
-                            手机装一个免费 App <strong>ntfy</strong>（App Store / 安卓应用市场或{" "}
+                            在手机上安装 <strong>ntfy</strong>（App Store / 安卓应用市场或{" "}
                             <a href="https://ntfy.sh" target="_blank" rel="noreferrer" className="text-emerald-700 underline font-semibold">
                               ntfy.sh
                             </a>
@@ -967,7 +964,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between font-bold text-slate-700">
-                      <span>当前选用：{plan1Mode === "email" ? "📧 QQ/163 邮箱 → 微信提醒" : "📱 ntfy 免费弹窗"}</span>
+                      <span>当前选用：{plan1Mode === "email" ? "📧 QQ/163 邮箱 → 微信提醒" : "📱 ntfy 通知"}</span>
                       <span
                         className={
                           (plan1Mode === "email" ? botConfig.email_push?.last_test_ok : botConfig.ntfy_push?.last_test_ok)
@@ -977,7 +974,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                       >
                         {(plan1Mode === "email" ? botConfig.email_push?.last_test_ok : botConfig.ntfy_push?.last_test_ok)
                           ? "✅ 平台已接受上次测试"
-                          : "等待点火"}
+                          : "等待测试"}
                       </span>
                     </div>
                     <button
@@ -992,7 +989,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                             try {
                               const r = await api.testPushChannel(botConfig.email_push.channel_id);
                               await onRefresh();
-                              if (r.ok) onToast("ok", "免费微信邮箱测试通知已发出，快看手机微信！");
+                              if (r.ok) onToast("ok", "邮箱服务已接受测试消息，请查收并确认。");
                               else onToast("err", r.error || "发送失败");
                             } finally {
                               setPlan1Saving(false);
@@ -1008,7 +1005,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                             try {
                               const r = await api.testPushChannel(botConfig.ntfy_push.channel_id);
                               await onRefresh();
-                              if (r.ok) onToast("ok", "ntfy 测试通知已发出！");
+                              if (r.ok) onToast("ok", "平台已接受测试消息，请检查 ntfy 并确认收到。");
                               else onToast("err", r.error || "发送失败");
                             } finally {
                               setPlan1Saving(false);
@@ -1664,7 +1661,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
               </span>
               <div className="font-bold text-slate-900">💬 翻译成人话：</div>
               <p className="text-slate-600 leading-relaxed">
-                九成是因为把 <strong>QQ 登录密码</strong> 填进授权码框了！请去 QQ 邮箱网页版「设置 → 账号 → POP3/IMAP/SMTP 服务」点开启并生成一串 16 位英文授权码填进去。
+                请检查 SMTP 服务是否已开启，确认填写的是邮箱授权码。若授权码失效，请在邮箱设置中重新生成。
               </p>
             </div>
 
