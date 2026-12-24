@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScholarPilot · 机器人接入通关向导 Demo（ELI12 图文版）</title>
+  <style>
+    /* ==========================================================================
+       一、全局配色与基础变量（延续 ScholarPilot 清爽的 Slate + Indigo + Emerald 风格）
+       ========================================================================== */
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       二、顶部横幅与容器布局
+       ========================================================================== */
+    .demo-banner {
+      background: linear-gradient(90deg, #312e81, #4f46e5, #059669);
+      color: #fff;
+      font-size: 13px;
+      padding: 9px 16px;
+      text-align: center;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       三、通用按钮与标签样式
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #4338ca;
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #fff;
+    }
+
+    .btn-emerald:hover {
+      background: #047857;
+    }
+
+    .btn-sky {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #fff;
+    }
+
+    .btn-sky:hover {
+      background: #0369a1;
+    }
+
+    .btn-violet {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #fff;
+    }
+
+    .btn-violet:hover {
+      background: #6d28d9;
+    }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .btn-amber:hover {
+      background: #fef3c7;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       四、首屏 3 选 1 场景决策卡片区
+       ========================================================================== */
+    .hero-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .hero-box h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .hero-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #334155;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 920px) {
+      .plan-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .plan-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+
+    .plan-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .plan-card.plan-1:hover { border-color: #10b981; }
+    .plan-card.plan-2:hover { border-color: #0ea5e9; }
+    .plan-card.plan-3:hover { border-color: #8b5cf6; }
+
+    .plan-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .plan-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      margin: 8px 0 4px;
+      color: var(--text);
+    }
+
+    .plan-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .eli12-mini {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+
+    .checklist-mini {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12.5px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* ==========================================================================
+       五、折叠提示条（极客通道 + 方案4未来归档说明）
+       ========================================================================== */
+    .collapsible-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .collapsible-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .collapsible-trigger:hover {
+      background: #f8fafc;
+    }
+
+    .collapsible-body {
+      padding: 0 18px 16px;
+      font-size: 12.5px;
+      color: #475569;
+      border-top: 1px solid #f1f5f9;
+      display: none;
+    }
+
+    .collapsible-body.open {
+      display: block;
+    }
+
+    /* ==========================================================================
+       六、向导主视图（Stepper + 左右分栏：左讲原理操作，右看图照着点）
+       ========================================================================== */
+    .wizard-shell {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .wizard-shell.active {
+      display: flex;
+    }
+
+    .wizard-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .wizard-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stepper-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .stepper-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .step-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .step-pill:hover {
+      border-color: #94a3b8;
+    }
+
+    .step-pill.current {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+    }
+
+    .step-pill.done {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-pill.current .step-num {
+      background: var(--indigo);
+    }
+
+    .step-pill.done .step-num {
+      background: var(--emerald);
+    }
+
+    .step-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .step-main-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 940px) {
+      .step-main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .eli12-card {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7 140%);
+      border: 1px solid #fde68a;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 14px 0;
+    }
+
+    .eli12-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #92400e;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .eli12-text {
+      font-size: 13.5px;
+      color: #78350f;
+      margin: 0;
+    }
+
+    .action-list {
+      margin: 12px 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13.5px;
+      color: #1e293b;
+      background: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid #eef2f6;
+    }
+
+    .num-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .sim-box {
+      margin-top: 14px;
+      padding: 15px;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sim-box-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .mono-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 8px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #0f172a;
+      word-break: break-all;
+    }
+
+    .illustration-wrap {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .illustration-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+    }
+
+    .illustration-caption {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wizard-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ==========================================================================
+       七、平台子切换（方案2：飞书 vs 钉钉）与模拟弹窗/手机通知预览
+       ========================================================================== */
+    .platform-switch {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .platform-switch button {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .platform-switch button.active {
+      background: #fff;
+      color: var(--sky);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .phone-toast-preview {
+      background: #0f172a;
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .toast-float {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 90;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+      display: none;
+      max-width: 340px;
+    }
+
+    .toast-float.show {
+      display: block;
+      animation: popIn 0.2s ease;
+    }
+
+    /* ==========================================================================
+       八、「人话诊断急救箱」抽屉弹窗
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    }
+
+    .diag-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      margin-top: 10px;
+      background: #f8fafc;
+    }
+
+    .diag-err {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--rose-soft);
+      color: #be123c;
+      padding: 5px 9px;
+      border-radius: 8px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .trophy-banner {
+      background: linear-gradient(135deg, #ecfdf5, #eef2ff);
+      border: 1.5px solid #6ee7b7;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部明确标注当前为离线交互 Demo，未改动真实系统 -->
+  <div class="demo-banner">
+    🧪 交互预览 Demo（未改动 ScholarPilot 现有系统代码） · 方案 1 / 2 / 3 图文通关向导 · 双击即看，每步均配有 ELI12 大白话与红框示意图
+  </div>
+
+  <div class="container">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">学</div>
+        <div>
+          <h1>把「学业小助手」接到你手机上</h1>
+          <p>别怕英文黑话！选一个最顺手的方式，跟着图片红框点 4 下就通关</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-amber" onclick="openDiagModal()">🩺 人话诊断急救箱</button>
+        <button id="backHomeBtn" class="btn" style="display:none;" onclick="goHome()">← 换个方案</button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         视图 A：首屏「3 选 1 场景决策卡片」
+         ====================================================================== -->
+    <main id="homeView">
+      <section class="hero-box">
+        <h2>👋 先想一件事：你希望怎么用它？</h2>
+        <p>
+          以前一上来就让你填 <code>CorpID</code>、<code>AESKey</code>、<code>反代域名</code>，连程序员看了都头大。
+          其实你只需要从下面 <strong>3 种玩法里挑 1 个</strong>，剩下的交给通关向导一步步带你点！
+        </p>
+      </section>
+
+      <section class="plan-grid">
+        <!-- 方案 1 卡片 -->
+        <article class="plan-card plan-1" onclick="startWizard('plan1')">
+          <div>
+            <div class="plan-card-top">
+              <span class="badge" style="background:var(--emerald-soft);color:var(--emerald);">🥇 推荐纯小白 · 30 秒</span>
+              <span style="font-size:12px;color:#059669;font-weight:700;">难度 ★☆☆☆☆</span>
+            </div>
+            <h3 class="plan-title">方案 1：微信收提醒 + 手机桌面图标</h3>
+            <p class="plan-subtitle">提醒直接弹到个人微信，想聊天时点手机桌面小图标。</p>
+            <div class="eli12-mini" style="margin-top:12px;">
+              <strong>💡 12 岁都能听懂：</strong><br />
+              不用注册任何开发者账号！去领 1 个“快递取件码”（Token）贴进来，微信就能准时收到早晚报；再把机器人图标“贴”到手机桌面上，点开就能无限畅聊！
+            </div>
+            <ul class="checklist-mini" style="margin-top:12px;">
+              <li>✅ <strong>0</strong> 公网服务器 / <strong>0</strong> 固定 IP</li>
+              <li>✅ 聊天不限 5 秒超时，支持直接点课表/日程卡片</li>
+              <li>⚠️ 唯一区别：主动聊天点桌面小图标，不在微信对话窗口里</li>
+            </ul>
+          </div>
+          <button class="btn btn-emerald" style="width:100%;">进入 30 秒通关向导 →</button>
+        </article>
+
+        <!-- 方案 2 卡片 -->
+        <article class="plan-card plan-2" onclick="startWizard('plan2')">
+          <div>
+            <div class="plan-card-top">
+              <span class="badge" style="background:var(--sky-soft);color:var(--sky);">🥈 免隧道双向聊 · 2 分钟</span>
+              <span style="font-size:12px;color:#0284c7;font-weight:700;">难度 ★★☆☆☆</span>
+            </div>
+            <h3 class="plan-title">方案 2：飞书 / 钉钉长连接机器人</h3>
+            <p class="plan-subtitle">在飞书或钉钉里跟机器人私聊发号施令，顺便收推送。</p>
+            <div class="eli12-mini" style="margin-top:12px;">
+              <strong>💡 12 岁都能听懂：</strong><br />
+              别的软件都要你给家里电脑办个“公网门牌号”，而飞书/钉钉允许你的电脑<strong>主动打电话过去</strong>并一直挂着不挂断！所以完全不用公网隧道，只需抄 2 串密码！
+            </div>
+            <ul class="checklist-mini" style="margin-top:12px;">
+              <li>✅ <strong>完全不需要</strong>外网隧道 &amp; 回调网址</li>
+              <li>✅ 真正的聊天软件双向对话 + 主动推早晚报</li>
+              <li>⚠️ 唯一区别：聊天在飞书或钉钉 App 里进行</li>
+            </ul>
+          </div>
+          <button class="btn btn-sky" style="width:100%;">进入 2 分钟通关向导 →</button>
+        </article>
+
+        <!-- 方案 3 卡片 -->
+        <article class="plan-card plan-3" onclick="startWizard('plan3')">
+          <div>
+            <div class="plan-card-top">
+              <span class="badge" style="background:var(--violet-soft);color:var(--violet);">🥉 微信内直接聊 · 3 分钟</span>
+              <span style="font-size:12px;color:#7c3aed;font-weight:700;">难度 ★★★☆☆</span>
+            </div>
+            <h3 class="plan-title">方案 3：微信测试号（满血不超时版）</h3>
+            <p class="plan-subtitle">就想在个人微信里打字聊天、顺手在微信收早晚报。</p>
+            <div class="eli12-mini" style="margin-top:12px;">
+              <strong>💡 12 岁都能听懂：</strong><br />
+              微信官方给开发者留了个“免费练习生测试号”，扫码就能领！再顺手填上顶部的“两把钥匙”，就能打破 5 秒超时魔咒，想多长都发得回来！
+            </div>
+            <ul class="checklist-mini" style="margin-top:12px;">
+              <li>✅ 不用注册企业微信，<strong>不用固定公网 IP</strong></li>
+              <li>✅ 客服消息异步回复 + 模板消息主动推</li>
+              <li>⚠️ 需要点一下本页的“开启外网通道”按钮</li>
+            </ul>
+          </div>
+          <button class="btn btn-violet" style="width:100%;">进入 3 分钟通关向导 →</button>
+        </article>
+      </section>
+
+      <!-- 底部低调折叠区：极客原有方式 & 方案 4 未来档案 -->
+      <section class="collapsible-bar">
+        <button class="collapsible-trigger" onclick="toggleAdvancedNote()">
+          <span>⚙️ 原有的「企业微信自建应用 / 通用 Webhook」及「方案 4 云端 10 秒扫码」去哪了？</span>
+          <span id="advArrow">展开查看 ▾</span>
+        </button>
+        <div id="advNoteBody" class="collapsible-body">
+          <p style="margin:12px 0 6px;">
+            1. <strong>极客折叠区</strong>：未来正式改造进系统时，原有的「企业微信自建应用（需固定 IP 反代）」和「通用 JSON Webhook」会收纳进这个折叠抽屉，保证不删旧能力、也不在首屏吓跑新手。
+          </p>
+          <p style="margin:0;">
+            2. <strong>方案 4（极简云端无状态中继 · 10 秒扫码即用）</strong>：已按你的要求归档至项目文档
+            <code>docs/FUTURE_CLOUD_RELAY_PLAN.md</code> 并写入长期记忆库，等日后项目打磨完成准备公开开源推广时再开启研发！
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================================================================
+         视图 B：分步通关向导主体（Stepper + 左讲解操作 / 右红框示意图）
+         ====================================================================== -->
+    <section id="wizardView" class="wizard-shell">
+      <div class="wizard-header">
+        <div class="wizard-header-row">
+          <div>
+            <span id="wizBadge" class="badge"></span>
+            <h2 id="wizTitle" style="margin:6px 0 2px;font-size:18px;font-weight:800;"></h2>
+            <p id="wizDesc" style="margin:0;font-size:12.5px;color:var(--muted);"></p>
+          </div>
+          <!-- 方案 2 专属：飞书 / 钉钉实时切换 -->
+          <div id="platformSwitchWrap" style="display:none;">
+            <div class="platform-switch">
+              <button id="btnFeishu" class="active" onclick="setPlatform('feishu')">🪶 飞书长连接</button>
+              <button id="btnDingtalk" onclick="setPlatform('dingtalk')">🔵 钉钉 Stream 模式</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 步进度条 -->
+        <div id="stepperTrack" class="stepper-track"></div>
+      </div>
+
+      <!-- 主内容双栏 -->
+      <div class="step-main-grid">
+        <!-- 左侧：大白话原理 + 动作清单 + 交互模拟操作区 -->
+        <div class="panel-card">
+          <div id="stepHeaderTag" style="font-size:12px;font-weight:800;color:var(--indigo);margin-bottom:4px;"></div>
+          <h3 id="stepTitle" style="margin:0;font-size:18px;font-weight:800;"></h3>
+
+          <!-- ELI12 原理卡片 -->
+          <div class="eli12-card">
+            <div class="eli12-title">💡 用 12 岁都能听懂的话讲原理</div>
+            <p id="stepEli12" class="eli12-text"></p>
+          </div>
+
+          <!-- 对应红框序号的动作步骤 -->
+          <div style="font-size:12.5px;font-weight:800;color:#475569;margin-top:6px;">👇 对照右边图里的红圈，按顺序点：</div>
+          <ul id="stepActions" class="action-list"></ul>
+
+          <!-- 每一步的真实感交互沙盒 -->
+          <div id="stepSimBox" class="sim-box"></div>
+        </div>
+
+        <!-- 右侧：高保真手绘 SVG 红框标注截图区 -->
+        <div class="panel-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:800;color:var(--text);">🖼️ 看图照着点（高保真界面示意图）</span>
+            <span class="badge" style="background:var(--rose-soft);color:var(--rose);">红圈 = 你要点的位置</span>
+          </div>
+          <div id="svgContainer" class="illustration-wrap"></div>
+          <div class="illustration-caption">
+            <span id="svgCaption"></span>
+            <span style="color:#94a3b8;">矢量高清 · 放大不糊</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部翻页导航 -->
+      <div class="wizard-footer">
+        <button id="prevBtn" class="btn" onclick="prevStep()">← 上一步</button>
+        <div id="stepProgressText" style="font-size:12.5px;color:var(--muted);font-weight:600;"></div>
+        <button id="nextBtn" class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 浮动提示 Toast -->
+  <div id="toastFloat" class="toast-float"></div>
+
+  <!-- 人话诊断急救箱弹窗 -->
+  <div id="diagModal" class="modal-backdrop" onclick="if(event.target===this) closeDiagModal()">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <h3 style="margin:0;font-size:17px;font-weight:800;">🩺 人话诊断急救箱（出错也不用慌）</h3>
+          <p style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">
+            以后系统里一旦遇到报错，ScholarPilot 会把冷冰冰的英文报错码直接翻译成人话和逃生出口：
+          </p>
+        </div>
+        <button class="btn" onclick="closeDiagModal()">关闭 ✕</button>
+      </div>
+
+      <div class="diag-item">
+        <div class="diag-err">企微报错：errcode=60020, not allow to access from your ip</div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;">💬 翻译成人话：</div>
+        <p style="margin:4px 0 8px;font-size:13px;color:#334155;">
+          你家电脑的宽带 IP 会变，微信安全门卫把门锁住了！如果你不想花钱买云服务器搭反代，强烈建议直接改用 <strong>方案 1（PushPlus）</strong> 或 <strong>方案 2（飞书长连接）</strong>，一分钱不用花。
+        </p>
+        <button class="btn btn-emerald" style="padding:6px 12px;font-size:12px;" onclick="closeDiagModal();startWizard('plan2');">一键切去方案 2 →</button>
+      </div>
+
+      <div class="diag-item">
+        <div class="diag-err">微信测试号提示：配置失败（Token 验证未通过）</div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;">💬 翻译成人话：</div>
+        <p style="margin:4px 0 0;font-size:13px;color:#334155;">
+          九成是因为 <strong>顺序反了</strong> 或 <strong>隧道没开</strong>！请检查：① 外网通道开关是不是绿灯；② 是不是先在 ScholarPilot 点了「保存暗号」，再去微信网页点「提交」？③ URL 结尾有没有多出一个空格。
+        </p>
+      </div>
+
+      <div class="diag-item">
+        <div class="diag-err">飞书/钉钉里发了消息，机器人已读不回？</div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;">💬 翻译成人话：</div>
+        <p style="margin:4px 0 0;font-size:13px;color:#334155;">
+          99% 是忘了飞书/钉钉后台最后那一下 <strong>「创建版本并发布」</strong>！或者在「事件与回调」里不小心选成了“请求网址”，记得改成「使用长连接接收事件」再重新发布一次版本哦。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 一、全局 Demo 状态管理（全部跑在浏览器内存，不请求后端，安全无副作用）
+    // =========================================================================
+    const state = {
+      activePlan: null,       // 'plan1' | 'plan2' | 'plan3' | null
+      stepIndex: 0,           // 当前步骤索引 0..3
+      platform: "feishu",     // 方案2子模式：'feishu' | 'dingtalk'
+      sim: {
+        // 方案1交互状态
+        pushplusToken: "",
+        pushTested: false,
+        networkMode: "lan",   // 'lan' | 'tunnel'
+        botName: "学习搭子",
+        // 方案2交互状态
+        appId: "",
+        appSecret: "",
+        wsConnected: false,
+        // 方案3交互状态
+        tunnelOn: false,
+        tunnelDomain: "https://scholar-demo-8x2k.hostc.app",
+        mpToken: "sp_9f3a7c18e2b4",
+        mpAppId: "",
+        mpAppSecret: "",
+        mpSaved: false,
+        mpDigestSent: false,
+      },
+    };
+
+    // =========================================================================
+    // 二、SVG 红框标注绘图辅助函数（保证每一步示意图结构逼真、红圈醒目）
+    // =========================================================================
+    function svgWindowShell(title, innerSvg, height = 350) {
+      // 绘制统一的拟真浏览器窗口外框，带红黄绿三点与地址栏
+      return `
+        <svg viewBox="0 0 640 ${height}" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+          <defs>
+            <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="115%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+            </filter>
+          </defs>
+          <rect x="4" y="4" width="632" height="${height - 8}" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="4" y="4" width="632" height="34" rx="14" fill="#f1f5f9"/>
+          <rect x="4" y="24" width="632" height="14" fill="#f1f5f9"/>
+          <line x1="4" y1="38" x2="636" y2="38" stroke="#e2e8f0" stroke-width="1"/>
+          <circle cx="22" cy="21" r="5" fill="#fb7185"/>
+          <circle cx="38" cy="21" r="5" fill="#fbbf24"/>
+          <circle cx="54" cy="21" r="5" fill="#34d399"/>
+          <rect x="110" y="11" width="420" height="20" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="320" y="25" text-anchor="middle" font-size="11.5" fill="#475569" font-weight="600">${title}</text>
+          ${innerSvg}
+        </svg>
+      `;
+    }
+
+    function svgRedFocus(x, y, w, h, num, labelText = "", labelAbove = false) {
+      // 绘制醒目的红色虚线框 + 序号红圆圈 + 指引标签
+      const ly = labelAbove ? y - 10 : y + h + 18;
+      const badge = labelText
+        ? `<rect x="${x}" y="${ly - 13}" width="${Math.max(96, labelText.length * 12 + 16)}" height="20" rx="6" fill="#ef4444"/>
+           <text x="${x + 8}" y="${ly + 1}" font-size="11" font-weight="700" fill="#ffffff">${labelText}</text>`
+        : "";
+      return `
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="rgba(239,68,68,0.06)" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <circle cx="${x + w - 2}" cy="${y + 2}" r="12" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+        <text x="${x + w - 2}" y="${y + 6}" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">${num}</text>
+        ${badge}
+      `;
+    }
+
+    // =========================================================================
+    // 三、各方案 4 步向导剧本数据（含 ELI12 讲解、步骤、SVG 图生成器、模拟区）
+    // =========================================================================
+    function getPlanData() {
+      const pName = state.platform === "feishu" ? "飞书" : "钉钉";
+      const pIdLabel = state.platform === "feishu" ? "App ID" : "Client ID (AppKey)";
+      const pSecLabel = state.platform === "feishu" ? "App Secret" : "Client Secret";
+
+      return {
+        plan1: {
+          badge: "🥇 方案 1 · 30 秒极速版",
+          badgeStyle: "background:#ecfdf5;color:#059669;",
+          title: "微信收提醒 + 手机桌面独立聊天图标",
+          desc: "0 服务器、0 隧道配置，最适合零基础同学先跑通！",
+          steps: [
+            {
+              navTitle: "领传话暗号",
+              title: "去微信领一个「传话暗号（Token）」",
+              eli12: "把 PushPlus 想象成一个专门帮你往微信递纸条的「跑腿快递员」。你微信扫码关注它，它就会给你一串专属的“取件码”（Token）。以后谁拿这串码给你写信，它就会直接送到你微信里！",
+              actions: [
+                "用浏览器打开 <code>pushplus.plus</code>，点右上角「登录」。",
+                "掏出手机微信扫一下网页上的二维码并关注公众号。",
+                "登录进去后一眼就能看到一串数字字母，点旁边的「复制」带走它！",
+              ],
+              caption: "PushPlus 网页示意图：微信扫码后直接复制红框里的 Token",
+              svg: () => svgWindowShell("https://www.pushplus.plus/push1.html", `
+                <rect x="24" y="54" width="592" height="276" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+                <rect x="44" y="70" width="160" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="64" y="98" font-size="13" font-weight="800" fill="#059669">PushPlus 推送</text>
+                <rect x="56" y="116" width="136" height="30" rx="8" fill="#ecfdf5"/>
+                <text x="70" y="135" font-size="12" font-weight="700" fill="#059669">▶ 一对一推送</text>
+                <text x="70" y="168" font-size="12" fill="#64748b">一对多群发</text>
+                <text x="70" y="196" font-size="12" fill="#64748b">发送记录</text>
+
+                <rect x="220" y="70" width="376" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="242" y="100" font-size="14" font-weight="800" fill="#0f172a">你的专属微信传话暗号（Token）</text>
+                <rect x="242" y="118" width="102" height="102" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+                <!-- 拟真二维码矩阵 -->
+                <rect x="255" y="131" width="22" height="22" fill="#0f172a"/><rect x="260" y="136" width="12" height="12" fill="#fff"/><rect x="263" y="139" width="6" height="6" fill="#0f172a"/>
+                <rect x="309" y="131" width="22" height="22" fill="#0f172a"/><rect x="314" y="136" width="12" height="12" fill="#fff"/><rect x="317" y="139" width="6" height="6" fill="#0f172a"/>
+                <rect x="255" y="185" width="22" height="22" fill="#0f172a"/><rect x="260" y="190" width="12" height="12" fill="#fff"/><rect x="263" y="193" width="6" height="6" fill="#0f172a"/>
+                <rect x="285" y="140" width="14" height="14" fill="#0f172a"/><rect x="290" y="165" width="24" height="12" fill="#0f172a"/>
+                <rect x="285" y="185" width="18" height="20" fill="#0f172a"/><rect x="310" y="182" width="18" height="22" fill="#0f172a"/>
+                <text x="293" y="236" text-anchor="middle" font-size="11" fill="#64748b">微信扫码登录即可见</text>
+
+                <text x="364" y="138" font-size="12" fill="#475569" font-weight="600">我的 Token：</text>
+                <rect x="364" y="148" width="212" height="36" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+                <text x="376" y="170" font-size="12" font-family="monospace" fill="#0f172a">7a9c3e8b12f04d9a...</text>
+                <rect x="498" y="196" width="78" height="30" rx="8" fill="#059669"/>
+                <text x="537" y="215" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">复制 Token</text>
+
+                ${svgRedFocus(238, 114, 110, 110, "1", "① 微信扫一下", false)}
+                ${svgRedFocus(360, 144, 222, 88, "2", "② 点这里复制暗号", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：把刚复制的暗号交给我</span>
+                  <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillDemoToken()">✨ 一键填入演示暗号</button>
+                </div>
+                <input class="input-field" id="ppInput" value="${escapeHtml(state.sim.pushplusToken)}" oninput="state.sim.pushplusToken=this.value" placeholder="粘贴 32 位 PushPlus Token（比如 7a9c3e8b...）" />
+                <div style="font-size:12px;color:#64748b;">
+                  提示：演示阶段随便点「一键填入演示暗号」就能体验下一步，正式接入时只需从 PushPlus 网页粘过来即可。
+                </div>
+              `,
+            },
+            {
+              navTitle: "测一响微信",
+              title: "点一下「测试连通」，让微信响一声！",
+              eli12: "就像刚买来对讲机，总得按一下通话键喊一声“喂喂听得到吗？”。点这个按钮，ScholarPilot 会让快递员立刻往你微信发一条打招呼消息，只要微信叮咚一声就说明成功了！",
+              actions: [
+                "确认上一步的传话暗号已经填好（想改名字也可以顺便给机器人起个昵称）。",
+                "点击下面的绿色按钮「发一条模拟测试消息」。",
+                "盯紧你的手机微信顶部，几秒内就会弹出绿色提醒横幅！",
+              ],
+              caption: "电脑端点击测试 → 手机微信秒收上课/早晚报提醒示意图",
+              svg: () => svgWindowShell("ScholarPilot · 微信通道点火测试", `
+                <!-- 左侧电脑操作卡片 -->
+                <rect x="26" y="58" width="276" height="270" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="46" y="88" font-size="13.5" font-weight="800" fill="#0f172a">💻 电脑端配置已就绪</text>
+                <rect x="46" y="106" width="236" height="58" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="60" y="128" font-size="12" fill="#64748b">机器人昵称：${escapeHtml(state.sim.botName)}</text>
+                <text x="60" y="150" font-size="12" fill="#059669" font-weight="700">✓ 暗号已填（PushPlus）</text>
+                <rect x="46" y="184" width="236" height="42" rx="10" fill="#059669"/>
+                <text x="164" y="210" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">🔔 点这里测试发一条微信</text>
+                <text x="46" y="256" font-size="11.5" fill="#64748b">以后自动推送：早 7:50 早报</text>
+                <text x="46" y="276" font-size="11.5" fill="#64748b">课前提醒 · DDL 倒计时 · 雷达新公告</text>
+
+                <!-- 中间箭头 -->
+                <path d="M 312 195 L 366 195" stroke="#10b981" stroke-width="3" stroke-dasharray="6 4"/>
+                <polygon points="364,188 378,195 364,202" fill="#10b981"/>
+
+                <!-- 右侧手机效果 -->
+                <rect x="386" y="54" width="222" height="282" rx="24" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+                <rect x="396" y="64" width="202" height="262" rx="18" fill="#f1f5f9"/>
+                <rect x="468" y="70" width="58" height="10" rx="5" fill="#0f172a"/>
+                <!-- 微信通知横幅 -->
+                <rect x="406" y="92" width="182" height="86" rx="12" fill="#ffffff" filter="url(#cardShadow)"/>
+                <rect x="416" y="103" width="22" height="22" rx="6" fill="#07c160"/>
+                <text x="427" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">微</text>
+                <text x="444" y="118" font-size="12" font-weight="800" fill="#0f172a">PushPlus 推送</text>
+                <text x="416" y="139" font-size="11.5" font-weight="700" fill="#059669">🔔 ${escapeHtml(state.sim.botName)}测试通知</text>
+                <text x="416" y="156" font-size="11" fill="#475569">恭喜！通道已打通，上课和</text>
+                <text x="416" y="170" font-size="11" fill="#475569">DDL 都会准时叫你～</text>
+                <rect x="406" y="192" width="182" height="46" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="497" y="213" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">💬 点消息内直达链接</text>
+                <text x="497" y="229" text-anchor="middle" font-size="11" fill="#047857">直接打开和它聊天</text>
+
+                ${svgRedFocus(42, 180, 244, 50, "1", "① 点一下测试", false)}
+                ${svgRedFocus(402, 88, 190, 94, "2", "② 微信立刻弹窗", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：一键试发微信提醒</span>
+                  <span style="font-size:12px;color:${state.sim.pushTested ? '#059669' : '#64748b'};">
+                    ${state.sim.pushTested ? "✅ 已收到模拟通知" : "等待试发"}
+                  </span>
+                </div>
+                <button class="btn btn-emerald" onclick="triggerMockPush()">🔔 发一条模拟测试消息到微信</button>
+                ${state.sim.pushTested ? `
+                  <div class="phone-toast-preview">
+                    <div style="width:28px;height:28px;border-radius:8px;background:#07c160;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">微</div>
+                    <div style="font-size:12.5px;">
+                      <div style="font-weight:800;color:#6ee7b7;">微信 · PushPlus 刚刚收到</div>
+                      <div>🔔 <strong>${escapeHtml(state.sim.botName)}</strong>：通道打通啦！明天早 8 点有《数据结构》，我会在 07:45 准时叫你起床～</div>
+                    </div>
+                  </div>
+                ` : ""}
+              `,
+            },
+            {
+              navTitle: "装桌面图标",
+              title: "扫二维码，把机器人「贴」成手机桌面小图标",
+              eli12: "你平时不想看微信群一堆红点，只想找 AI 聊天或查课表怎么办？用手机浏览器扫一下二维码，点「添加到主屏幕」，手机桌面上就会多出一个带机器人头像的专属图标——点开直接聊天，5 秒不超时，还能直接点按钮改日程！",
+              actions: [
+                "先选你在哪里用：在宿舍/家里选「同一 Wi-Fi」，出门在外选「一键外网模式」。",
+                "用手机浏览器（推荐 Edge / Chrome / Safari）扫一扫右侧二维码。",
+                "点浏览器底部菜单里的「添加到主屏幕」，桌面上立刻多出一个专属小 App！",
+              ],
+              caption: "手机扫码 → 添加到主屏幕 → 获得专属机器人聊天小 App",
+              svg: () => svgWindowShell("ScholarPilot · 手机专属聊天入口（PWA）", `
+                <!-- 左半边：电脑二维码卡片 -->
+                <rect x="26" y="56" width="276" height="274" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="164" y="84" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">📱 用手机浏览器扫我</text>
+                <rect x="92" y="100" width="144" height="144" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+                <!-- 二维码矩阵 -->
+                <rect x="110" y="118" width="28" height="28" fill="#0f172a"/><rect x="116" y="124" width="16" height="16" fill="#fff"/><rect x="120" y="128" width="8" height="8" fill="#0f172a"/>
+                <rect x="190" y="118" width="28" height="28" fill="#0f172a"/><rect x="196" y="124" width="16" height="16" fill="#fff"/><rect x="200" y="128" width="8" height="8" fill="#0f172a"/>
+                <rect x="110" y="198" width="28" height="28" fill="#0f172a"/><rect x="116" y="204" width="16" height="16" fill="#fff"/><rect x="120" y="208" width="8" height="8" fill="#0f172a"/>
+                <rect x="150" y="128" width="28" height="18" fill="#0f172a"/><rect x="148" y="160" width="34" height="24" fill="#4f46e5" rx="4"/>
+                <text x="165" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">学</text>
+                <rect x="150" y="198" width="26" height="28" fill="#0f172a"/><rect x="188" y="180" width="28" height="44" fill="#0f172a"/>
+                <text x="164" y="268" text-anchor="middle" font-size="11.5" fill="#475569">${state.sim.networkMode === "lan" ? "http://192.168.1.24:8765/?tab=bot" : "https://scholar-demo.hostc.app/?tab=bot"}</text>
+                <text x="164" y="290" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">图标和名字直接用你上传的头像</text>
+
+                <!-- 右半边：手机浏览器添加桌面 + 聊天气泡 -->
+                <rect x="348" y="52" width="256" height="284" rx="24" fill="#1e293b"/>
+                <rect x="358" y="62" width="236" height="264" rx="18" fill="#ffffff"/>
+                <rect x="370" y="76" width="212" height="36" rx="10" fill="#eef2ff"/>
+                <circle cx="388" cy="94" r="11" fill="#10b981"/>
+                <text x="388" y="98" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">学</text>
+                <text x="406" y="98" font-size="12" font-weight="800" fill="#312e81">${escapeHtml(state.sim.botName)} · 专属聊天</text>
+
+                <rect x="430" y="122" width="146" height="28" rx="10" fill="#4f46e5"/>
+                <text x="503" y="140" text-anchor="middle" font-size="11" fill="#fff">帮我记周五交高数作业</text>
+                <rect x="372" y="158" width="166" height="44" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+                <text x="382" y="176" font-size="11" fill="#0f172a">记好啦！已加入日程并设</text>
+                <text x="382" y="192" font-size="11" fill="#059669" font-weight="700">✓ 高数作业 · 周五截止 →</text>
+
+                <!-- 底部菜单栏红框标注添加到主屏幕 -->
+                <rect x="366" y="220" width="220" height="96" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="476" y="242" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">手机浏览器底部菜单</text>
+                <rect x="382" y="254" width="188" height="46" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+                <text x="476" y="282" text-anchor="middle" font-size="12.5" font-weight="800" fill="#4f46e5">➕ 添加到主屏幕（变桌面 App）</text>
+
+                ${svgRedFocus(86, 94, 156, 156, "1", "① 手机扫码", true)}
+                ${svgRedFocus(378, 250, 196, 54, "2", "② 点添加到主屏幕", true)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：切换扫码网络模式</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button class="btn ${state.sim.networkMode === "lan" ? "btn-emerald" : ""}" onclick="setNetworkMode('lan')">🏠 在宿舍/家里（同一 Wi-Fi 免配置）</button>
+                  <button class="btn ${state.sim.networkMode === "tunnel" ? "btn-primary" : ""}" onclick="setNetworkMode('tunnel')">🚇 出门在外（自动开一键外网通道）</button>
+                </div>
+                <div class="mono-pill">
+                  <span>${state.sim.networkMode === "lan" ? "http://192.168.1.24:8765/?tab=bot" : "https://scholar-demo.hostc.app/?tab=bot"}</span>
+                  <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyText(this.previousElementSibling.textContent)">复制</button>
+                </div>
+              `,
+            },
+            {
+              navTitle: "通关顺手投喂",
+              title: "恭喜通关！再送你一招「微信消息秒变日程」",
+              eli12: "以后在班级微信群里看到老师发了一大段比赛通知或放假安排，不用手动抄日期！长按复制那段话，或者用手机「快捷指令 / 分享」，一秒甩进 ScholarPilot，AI 会自动帮你拆成日程和知识笔记！",
+              actions: [
+                "每天早上 07:50、晚上 21:30，你的微信都会自动收到一份暖心早晚报。",
+                "想主动对话记事、查课表、盯网站时，直接点手机桌面上的小图标。",
+                "点下面按钮复制现成的「投喂暗号」，贴到苹果快捷指令里就能一秒转发群通知！",
+              ],
+              caption: "方案 1 完全体闭环：微信收提醒 + 桌面秒聊 + 群通知一键投喂",
+              svg: () => svgWindowShell("🎉 方案 1 通关闭环图", `
+                <rect x="28" y="66" width="176" height="236" rx="14" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+                <text x="116" y="102" text-anchor="middle" font-size="24">🔔</text>
+                <text x="116" y="130" text-anchor="middle" font-size="14" font-weight="800" fill="#065f46">1. 微信收提醒</text>
+                <text x="116" y="156" text-anchor="middle" font-size="11.5" fill="#047857">早报 / 晚报</text>
+                <text x="116" y="176" text-anchor="middle" font-size="11.5" fill="#047857">课前 15 分钟叫人</text>
+                <text x="116" y="196" text-anchor="middle" font-size="11.5" fill="#047857">DDL 3/1/0 天预警</text>
+                <rect x="48" y="232" width="136" height="34" rx="8" fill="#059669"/>
+                <text x="116" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">✓ PushPlus 已打通</text>
+
+                <rect x="232" y="66" width="176" height="236" rx="14" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.5"/>
+                <text x="320" y="102" text-anchor="middle" font-size="24">💬</text>
+                <text x="320" y="130" text-anchor="middle" font-size="14" font-weight="800" fill="#312e81">2. 桌面直接聊</text>
+                <text x="320" y="156" text-anchor="middle" font-size="11.5" fill="#4338ca">手机桌面独立图标</text>
+                <text x="320" y="176" text-anchor="middle" font-size="11.5" fill="#4338ca">不限 5 秒随便问</text>
+                <text x="320" y="196" text-anchor="middle" font-size="11.5" fill="#4338ca">可点卡片跳转课表</text>
+                <rect x="252" y="232" width="136" height="34" rx="8" fill="#4f46e5"/>
+                <text x="320" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">✓ 手机小 App 就绪</text>
+
+                <rect x="436" y="66" width="176" height="236" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+                <text x="524" y="102" text-anchor="middle" font-size="24">⚡</text>
+                <text x="524" y="130" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">3. 群消息秒投喂</text>
+                <text x="524" y="156" text-anchor="middle" font-size="11.5" fill="#b45309">群里长按分享通知</text>
+                <text x="524" y="176" text-anchor="middle" font-size="11.5" fill="#b45309">自动提取报名截止</text>
+                <text x="524" y="196" text-anchor="middle" font-size="11.5" fill="#b45309">沉淀成 .md 知识库</text>
+                <rect x="456" y="232" width="136" height="34" rx="8" fill="#d97706"/>
+                <text x="524" y="253" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">✓ 任意门待命</text>
+              `),
+              renderSim: () => `
+                <div class="trophy-banner">
+                  <div style="font-size:28px;">🏆</div>
+                  <div style="font-size:13px;color:#065f46;">
+                    <strong>方案 1 全部通关！</strong> 耗时不到 1 分钟，零服务器成本。
+                  </div>
+                </div>
+                <div class="mono-pill">
+                  <span>POST http://192.168.1.24:8765/api/webhook/ingest</span>
+                  <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyText('http://192.168.1.24:8765/api/webhook/ingest')">复制投喂地址</button>
+                </div>
+              `,
+            },
+          ],
+        },
+
+        plan2: {
+          badge: "🥈 方案 2 · 2 分钟免隧道版",
+          badgeStyle: "background:#f0f9ff;color:#0284c7;",
+          title: `${pName}长连接双向机器人（真正免公网隧道！）`,
+          desc: `右上角可随时切换「飞书」或「钉钉」视角，只需要 2 个框！`,
+          steps: [
+            {
+              navTitle: "领养机器人",
+              title: `在${pName}免费领养一只你的私人机器人`,
+              eli12: `别被“企业自建应用”吓到——个人免费注册一个 1 人小团队（比如叫“我的学习空间”）完全不需要营业执照，30 秒搞定！建完打开“机器人”开关，你就有了一只听话的小助手。`,
+              actions: [
+                `打开${pName}开放平台（用手机${pName}扫码登录自己的 1 人小团队）。`,
+                "点「创建企业自建应用」，随便起个名字（如「学习搭子」）。",
+                "在左侧「添加应用能力」里，点一下开启「机器人」。",
+              ],
+              caption: `${pName}开放平台示意图：建应用 → 点亮机器人能力`,
+              svg: () => svgWindowShell(`${pName}开放平台 · 创建你的私人机器人`, `
+                <rect x="20" y="52" width="160" height="282" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+                <text x="36" y="80" font-size="12.5" font-weight="800" fill="#0f172a">${pName}后台导航</text>
+                <rect x="30" y="96" width="140" height="32" rx="8" fill="#e0f2fe"/>
+                <text x="42" y="116" font-size="12" font-weight="700" fill="#0284c7">1. 我的应用列表</text>
+                <text x="42" y="150" font-size="12" fill="#475569">2. 添加应用能力</text>
+                <text x="42" y="178" font-size="12" fill="#64748b">3. 凭证与基础信息</text>
+                <text x="42" y="206" font-size="12" fill="#64748b">4. 事件与回调</text>
+
+                <rect x="196" y="52" width="420" height="282" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+                <rect x="216" y="70" width="174" height="40" rx="10" fill="#0284c7"/>
+                <text x="303" y="95" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">＋ 创建企业自建应用</text>
+                <text x="216" y="138" font-size="13" font-weight="800" fill="#0f172a">添加应用能力（选下面这个就行）：</text>
+
+                <rect x="216" y="156" width="182" height="122" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.5"/>
+                <text x="234" y="188" font-size="22">🤖</text>
+                <text x="266" y="186" font-size="13.5" font-weight="800" fill="#0369a1">机器人</text>
+                <text x="234" y="212" font-size="11.5" fill="#475569">允许在私聊/群里和你</text>
+                <text x="234" y="228" font-size="11.5" fill="#475569">对话发指令</text>
+                <rect x="234" y="242" width="146" height="24" rx="6" fill="#0284c7"/>
+                <text x="307" y="258" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">＋ 开启机器人能力</text>
+
+                <rect x="414" y="156" width="182" height="122" rx="12" fill="#f8fafc" stroke="#e2e8f0" opacity="0.45"/>
+                <text x="505" y="220" text-anchor="middle" font-size="12" fill="#94a3b8">网页应用 / 小程序</text>
+                <text x="505" y="238" text-anchor="middle" font-size="11" fill="#94a3b8">（不用管）</text>
+
+                ${svgRedFocus(212, 66, 182, 48, "1", "① 点这里建应用", false)}
+                ${svgRedFocus(212, 152, 190, 130, "2", "② 打开机器人能力", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>💡 小贴士：切换平台试试看</span>
+                </div>
+                <div style="font-size:13px;color:#334155;">
+                  当前正在演示：<strong>${pName}</strong>。你可以随时点右上角的「飞书 / 钉钉」切换按钮，两个都免公网隧道、都不用买服务器！
+                </div>
+              `,
+            },
+            {
+              navTitle: "只抄两个框",
+              title: "找到「身份证号」和「密码」，只抄这两个框！",
+              eli12: "后台左边菜单有一堆看不懂的词，全部不用理！只要点开「凭证与基础信息」，把里面的「身份证号（ID）」和「密码（Secret）」复制过来就够了。",
+              actions: [
+                "点左侧菜单的「凭证与基础信息」。",
+                `复制红框里的 <code>${pIdLabel}</code>。`,
+                `点小眼睛复制 <code>${pSecLabel}</code>，粘贴到左边输入框里。`,
+              ],
+              caption: `${pName}凭证页：其余参数统统忽略，只抄红框这两行`,
+              svg: () => svgWindowShell(`${pName}开放平台 · 凭证与基础信息`, `
+                <rect x="24" y="54" width="592" height="276" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="46" y="88" font-size="14" font-weight="800" fill="#0f172a">应用凭证（只拿这两样就够了）</text>
+
+                <text x="46" y="122" font-size="12" font-weight="700" fill="#475569">${pIdLabel}：</text>
+                <rect x="46" y="130" width="380" height="36" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="60" y="153" font-size="12.5" font-family="monospace" fill="#0f172a">${state.platform === "feishu" ? "cli_a729c81f9b38d00d" : "dingv8k3m2p9x1q0z"}</text>
+                <rect x="438" y="130" width="70" height="36" rx="8" fill="#0284c7"/>
+                <text x="473" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">复制</text>
+
+                <text x="46" y="196" font-size="12" font-weight="700" fill="#475569">${pSecLabel}：</text>
+                <rect x="46" y="204" width="380" height="36" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="60" y="227" font-size="12.5" font-family="monospace" fill="#0f172a">K9mP•••••••••••••••••••••</text>
+                <rect x="438" y="204" width="70" height="36" rx="8" fill="#0284c7"/>
+                <text x="473" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">复制</text>
+
+                <rect x="46" y="264" width="540" height="44" rx="10" fill="#f8fafc" stroke="#e2e8f0" opacity="0.55"/>
+                <text x="60" y="290" font-size="12" fill="#94a3b8">Encrypt Key / Verification Token / 重定向 URL ……（长连接模式统统不用填！）</text>
+
+                ${svgRedFocus(42, 126, 472, 44, "1", "① 抄这个 ID", false)}
+                ${svgRedFocus(42, 200, 472, 44, "2", "② 抄这个 Secret", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：就填这两个框</span>
+                  <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillDemoPlan2()">✨ 一键填入示例</button>
+                </div>
+                <input class="input-field" value="${escapeHtml(state.sim.appId)}" oninput="state.sim.appId=this.value" placeholder="粘贴 ${pIdLabel}" />
+                <input class="input-field" type="password" value="${escapeHtml(state.sim.appSecret)}" oninput="state.sim.appSecret=this.value" placeholder="粘贴 ${pSecLabel}" />
+              `,
+            },
+            {
+              navTitle: "开长连接开关",
+              title: "点开「使用长连接」（告别公网隧道的关键一步！）",
+              eli12: "普通模式是“别人上门找你”，你得先去办门牌号（公网域名）；而「长连接」是你家电脑<strong>自己主动拨电话</strong>连上飞书/钉钉总机并一直挂着！所以不要选“请求网址”，选“使用长连接”就行！",
+              actions: [
+                `打开左侧「事件与回调」，选 <strong>✅ 使用长连接接收事件 / Stream 模式</strong>（千万别选“填写请求网址”）。`,
+                "添加接收「单聊/群聊消息」事件，点右上角「创建版本并发布」。",
+                "注意：发布版本只要自己点一下就秒通过，不需要人工审核！",
+              ],
+              caption: "认准绿色「使用长连接」单选框，对麻烦的回调 URL 说拜拜",
+              svg: () => svgWindowShell(`${pName}开放平台 · 事件订阅方式选择`, `
+                <rect x="24" y="54" width="592" height="276" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="46" y="86" font-size="14" font-weight="800" fill="#0f172a">订阅方式（二选一，千万选对这个！）</text>
+
+                <!-- 推荐的长连接选项 -->
+                <rect x="46" y="106" width="264" height="142" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+                <circle cx="70" cy="134" r="9" fill="#059669"/>
+                <circle cx="70" cy="134" r="4" fill="#ffffff"/>
+                <text x="88" y="139" font-size="13.5" font-weight="800" fill="#065f46">✅ 使用长连接接收事件</text>
+                <text x="64" y="168" font-size="11.5" fill="#047857">• 不需要公网 IP 和域名</text>
+                <text x="64" y="188" font-size="11.5" fill="#047857">• 不需要开 Cloudflare 隧道</text>
+                <text x="64" y="208" font-size="11.5" fill="#047857">• 电脑主动连出，断线重连</text>
+                <rect x="64" y="218" width="110" height="20" rx="6" fill="#059669"/>
+                <text x="119" y="232" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">新手就选它！</text>
+
+                <!-- 麻烦的 Webhook 选项打叉 -->
+                <rect x="330" y="106" width="264" height="142" rx="12" fill="#fff1f2" stroke="#fda4af" opacity="0.75"/>
+                <circle cx="354" cy="134" r="9" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+                <text x="372" y="139" font-size="13.5" font-weight="800" fill="#9f1239">❌ 将事件发送至开发者服务器</text>
+                <text x="348" y="168" font-size="11.5" fill="#be123c">需要填写 https:// 回调网址</text>
+                <text x="348" y="188" font-size="11.5" fill="#be123c">需要校验签名和解密密钥</text>
+                <text x="348" y="214" font-size="12" font-weight="800" fill="#e11d48">🚫 别选这个麻烦鬼！</text>
+
+                <!-- 底部发布版本提示 -->
+                <rect x="46" y="266" width="380" height="46" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="62" y="294" font-size="12" fill="#334155">最后记得加「接收消息」权限，然后点右边按钮 →</text>
+                <rect x="444" y="266" width="150" height="46" rx="10" fill="#0284c7"/>
+                <text x="519" y="294" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">创建版本并发布</text>
+
+                ${svgRedFocus(42, 102, 272, 150, "1", "① 选长连接模式", false)}
+                ${svgRedFocus(440, 262, 158, 54, "2", "② 别忘点发布", true)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>✅ 自检小打勾：这三件事我都点好了吗？</span>
+                </div>
+                <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" checked /> 我选的是「使用长连接 / Stream 模式」
+                </label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" checked /> 我添加了“接收消息”的事件与权限
+                </label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" checked /> 我在后台点了「创建版本并发布」
+                </label>
+              `,
+            },
+            {
+              navTitle: "一键拨通开聊",
+              title: "一键拨通长连接，打开手机直接开聊！",
+              eli12: "现在回到 ScholarPilot 点一下「启动长连接」。电脑后台会像打电话一样嘟——的一声接通服务器！接通后打开手机飞书或钉钉，在工作台找到刚才建好的机器人，发一句“今天有什么课？”试试看！",
+              actions: [
+                "点下面按钮「一键拨通长连接」，看到绿灯亮起。",
+                `打开手机 ${pName}，找到你的机器人，发一句“帮我记明天交英语作文”。`,
+                "机器人回你的同时，ScholarPilot 电脑端和手机端日程都会同步写好！",
+              ],
+              caption: "电脑绿灯 ↔ 长连接专线 ↔ 手机私聊秒回 + 主动早晚报",
+              svg: () => svgWindowShell("ScholarPilot ↔ 手机双向对话打通", `
+                <rect x="26" y="64" width="232" height="252" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="142" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">💻 D 盘 ScholarPilot</text>
+                <rect x="46" y="114" width="192" height="44" rx="10" fill="${state.sim.wsConnected ? '#ecfdf5' : '#fef3c7'}" stroke="${state.sim.wsConnected ? '#6ee7b7' : '#fcd34d'}"/>
+                <circle cx="68" cy="136" r="6" fill="${state.sim.wsConnected ? '#10b981' : '#f59e0b'}"/>
+                <text x="82" y="140" font-size="12.5" font-weight="800" fill="${state.sim.wsConnected ? '#065f46' : '#92400e'}">${state.sim.wsConnected ? '长连接在线中 (0ms)' : '待点击拨通长连接'}</text>
+                <text x="48" y="186" font-size="11.5" fill="#475569">• 数据 100% 留本地 D 盘</text>
+                <text x="48" y="206" font-size="11.5" fill="#475569">• 电脑开机即自动重连</text>
+                <text x="48" y="226" font-size="11.5" fill="#475569">• 顺手开启早晚报主动推</text>
+
+                <!-- 双向发光连线 -->
+                <path d="M 268 178 L 368 178" stroke="#0284c7" stroke-width="3.5" stroke-dasharray="7 5"/>
+                <rect x="276" y="144" width="84" height="24" rx="8" fill="#0284c7"/>
+                <text x="318" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">WSS 专线</text>
+
+                <!-- 右侧手机聊天气泡 -->
+                <rect x="378" y="52" width="232" height="284" rx="24" fill="#1e293b"/>
+                <rect x="388" y="62" width="212" height="264" rx="18" fill="#f8fafc"/>
+                <rect x="398" y="74" width="192" height="32" rx="8" fill="#0284c7"/>
+                <text x="494" y="95" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${pName} · ${escapeHtml(state.sim.botName)}</text>
+
+                <rect x="448" y="118" width="136" height="28" rx="10" fill="#0284c7"/>
+                <text x="516" y="136" text-anchor="middle" font-size="11" fill="#fff">今天下午有什么课？</text>
+
+                <rect x="398" y="156" width="176" height="72" rx="10" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="408" y="175" font-size="11" font-weight="700" fill="#0f172a">下午 14:00《操作系统》</text>
+                <text x="408" y="192" font-size="11" fill="#475569">地点：二教 305（第 12 周）</text>
+                <text x="408" y="212" font-size="10.5" fill="#059669" font-weight="700">✓ 另外你还有 1 个作业明天截止</text>
+
+                <rect x="398" y="242" width="176" height="62" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="408" y="262" font-size="11" font-weight="800" fill="#065f46">☀️ 每日早报也会发到这里</text>
+                <text x="408" y="280" font-size="10.5" fill="#047857">07:50 准时推送今日待办</text>
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：拨通${pName}长连接</span>
+                  <span style="font-size:12px;color:${state.sim.wsConnected ? '#059669' : '#64748b'};">
+                    ${state.sim.wsConnected ? "🟢 在线中" : "⚪ 未连接"}
+                  </span>
+                </div>
+                <button class="btn btn-sky" onclick="connectWsSim()">🔌 一键拨通并测试双向对话</button>
+                ${state.sim.wsConnected ? `
+                  <div class="trophy-banner">
+                    <div style="font-size:24px;">🎉</div>
+                    <div style="font-size:12.5px;color:#065f46;">
+                      <strong>${pName}长连接已建立！</strong> 无需隧道、无需域名，打开手机 ${pName} 就能直接对话。
+                    </div>
+                  </div>
+                ` : ""}
+              `,
+            },
+          ],
+        },
+
+        plan3: {
+          badge: "🟣 方案 3 · 微信内直接聊（满血版）",
+          badgeStyle: "background:#f5f3ff;color:#7c3aed;",
+          title: "微信公众号测试号（打破 5 秒超时 + 主动推送）",
+          desc: "不用企业微信、不用固定 IP 白名单，就在个人微信里聊天！",
+          steps: [
+            {
+              navTitle: "开临时门牌号",
+              title: "就在这里一键开个「外网门牌号」",
+              eli12: "微信服务器想要给你家电脑递消息，必须知道你家电脑在互联网上的地址。点一下这个按钮，ScholarPilot 内置通道会自动给你领一个 <code>https://xxx.hostc.app</code> 的门牌号，并自动拼好网址，不用切去设置页找！",
+              actions: [
+                "点击下面「一键开启外网通道」开关，等绿灯亮起。",
+                "系统会自动把门牌号拼成一段完整的「接口网址 URL」和一个随机「暗号 Token」。",
+                "别急着关页面，等下第 3 步要用这两个地址。",
+              ],
+              caption: "在这里一站式开启外网通道并自动拼好回调地址",
+              svg: () => svgWindowShell("ScholarPilot · 一键申请外网门牌号", `
+                <rect x="28" y="64" width="236" height="252" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="146" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">🏠 你电脑 D 盘</text>
+                <rect x="48" y="114" width="196" height="44" rx="10" fill="${state.sim.tunnelOn ? '#ecfdf5' : '#fef3c7'}" stroke="${state.sim.tunnelOn ? '#6ee7b7' : '#fcd34d'}"/>
+                <text x="146" y="141" text-anchor="middle" font-size="12.5" font-weight="800" fill="${state.sim.tunnelOn ? '#065f46' : '#92400e'}">${state.sim.tunnelOn ? '🟢 外网门牌号已生效' : '⚪ 点击下方按钮一键开启'}</text>
+                <text x="50" y="188" font-size="11.5" fill="#475569">• 内置纯 Python 隧道</text>
+                <text x="50" y="208" font-size="11.5" fill="#475569">• 免装软件、免注册</text>
+                <text x="50" y="228" font-size="11.5" fill="#475569">• 自动附带访问密码锁</text>
+
+                <path d="M 274 180 L 340 180" stroke="#7c3aed" stroke-width="3" stroke-dasharray="6 4"/>
+                <polygon points="338,173 352,180 338,187" fill="#7c3aed"/>
+
+                <rect x="358" y="64" width="252" height="252" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+                <text x="378" y="96" font-size="13.5" font-weight="800" fill="#5b21b6">📬 自动拼好的门牌与暗号</text>
+                <text x="378" y="128" font-size="11.5" font-weight="700" fill="#6d28d9">接口网址 URL：</text>
+                <rect x="378" y="136" width="212" height="46" rx="8" fill="#ffffff" stroke="#ddd6fe"/>
+                <text x="388" y="156" font-size="10.5" font-family="monospace" fill="#0f172a">https://scholar-demo...</text>
+                <text x="388" y="172" font-size="10.5" font-family="monospace" fill="#0f172a">/api/bot/wechat-mp/callback</text>
+
+                <text x="378" y="208" font-size="11.5" font-weight="700" fill="#6d28d9">自动生成的暗号 Token：</text>
+                <rect x="378" y="216" width="212" height="34" rx="8" fill="#ffffff" stroke="#ddd6fe"/>
+                <text x="388" y="238" font-size="12" font-family="monospace" fill="#0f172a">${state.sim.mpToken}</text>
+                <text x="378" y="276" font-size="11" fill="#6d28d9">不用你费脑子编，直接复制就行</text>
+
+                ${svgRedFocus(44, 110, 204, 52, "1", "① 点一下开通道", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：在这里直接开外网通道</span>
+                  <span style="font-size:12px;color:${state.sim.tunnelOn ? '#059669' : '#64748b'};">
+                    ${state.sim.tunnelOn ? "🟢 隧道运行中" : "⚪ 未开启"}
+                  </span>
+                </div>
+                <button class="btn btn-violet" onclick="toggleTunnelSim()">${state.sim.tunnelOn ? "🔄 重新生成示例门牌号" : "🚀 一键开启外网通道"}</button>
+                <div class="mono-pill">
+                  <span>${state.sim.tunnelDomain}/api/bot/wechat-mp/callback</span>
+                  <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyText('${state.sim.tunnelDomain}/api/bot/wechat-mp/callback')">复制 URL</button>
+                </div>
+                <div class="mono-pill">
+                  <span>Token: ${state.sim.mpToken}</span>
+                  <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyText('${state.sim.mpToken}')">复制暗号</button>
+                </div>
+              `,
+            },
+            {
+              navTitle: "拿防超时钥匙",
+              title: "扫一下进测试号，抄走最顶部的「防超时双钥匙」",
+              eli12: "<strong>为什么一定要抄这两行？</strong> 微信有个坏脾气：只等 5 秒钟！如果 AI 思考超过 5 秒，微信就会直接挂断电话。把最顶部的 <code>appID</code> 和 <code>appsecret</code> 抄过来后，ScholarPilot 就能先礼貌回一句“收到”，想完再通过「客服消息」把完整长回答慢慢推给你，还能给你发每日早晚报！",
+              actions: [
+                "打开微信官方「公众平台测试帐号」页面，用微信扫一下直接登录（无需任何审核）。",
+                "登录进去第一眼看网页最顶部，就能看到 <code>appID</code> 和 <code>appsecret</code>。",
+                "把这两串字复制贴进左边的两个框里。",
+              ],
+              caption: "测试号最顶部：抄走红框里的 appID 和 appsecret（打破 5 秒魔咒）",
+              svg: () => svgWindowShell("mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login", `
+                <rect x="24" y="54" width="592" height="276" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                <rect x="24" y="54" width="592" height="44" rx="12" fill="#07c160"/>
+                <rect x="24" y="80" width="592" height="18" fill="#07c160"/>
+                <text x="46" y="82" font-size="14" font-weight="800" fill="#fff">微信公众平台 · 接口测试帐号（个人微信扫码即得）</text>
+
+                <text x="46" y="128" font-size="13.5" font-weight="800" fill="#0f172a">测试号信息（在网页最最顶部！）</text>
+                <rect x="46" y="142" width="548" height="92" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="64" y="172" font-size="13" font-weight="700" fill="#475569">appID</text>
+                <text x="172" y="172" font-size="13" font-family="monospace" fill="#0f172a">wx8d4f29a10c5e7b32</text>
+                <text x="64" y="208" font-size="13" font-weight="700" fill="#475569">appsecret</text>
+                <text x="172" y="208" font-size="13" font-family="monospace" fill="#0f172a">9c4b8e71a2d3f4098e6a112233445566</text>
+
+                <rect x="46" y="252" width="548" height="60" rx="10" fill="#fffbeb" stroke="#fde68a"/>
+                <text x="64" y="276" font-size="12" font-weight="800" fill="#92400e">✨ 填了这两行的两大超能力：</text>
+                <text x="64" y="296" font-size="11.5" fill="#78350f">1. 彻底告别“正在思考中”兜底，长篇回答 100% 推回微信  2. 解锁微信模板消息推早晚报！</text>
+
+                ${svgRedFocus(42, 138, 556, 100, "1", "① 抄走这两行钥匙", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：填入防超时双钥匙</span>
+                  <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="fillDemoPlan3()">✨ 一键填入示例</button>
+                </div>
+                <input class="input-field" value="${escapeHtml(state.sim.mpAppId)}" oninput="state.sim.mpAppId=this.value" placeholder="粘贴 appID（wx...）" />
+                <input class="input-field" type="password" value="${escapeHtml(state.sim.mpAppSecret)}" oninput="state.sim.mpAppSecret=this.value" placeholder="粘贴 appsecret" />
+              `,
+            },
+            {
+              navTitle: "填网址点提交",
+              title: "把门牌号和暗号贴回测试号，注意先后顺序！",
+              eli12: "这一步就像对暗号：得先让咱们的 ScholarPilot 准备好“如果有人喊这个暗号就放行”，然后再让微信网页来敲门验证！所以一定要：<strong>先点左边的保存按钮，再去微信网页点提交</strong>！",
+              actions: [
+                "<strong>第 1 步（先做这个）</strong>：点下面紫色的「保存测试号设置」按钮。",
+                "<strong>第 2 步</strong>：回到微信测试号网页，往下滚一点找到「接口配置信息」，点「修改」。",
+                "<strong>第 3 步</strong>：贴入第 1 步复制的 <code>URL</code> 和 <code>Token</code>，点「提交」，看到绿色「配置成功」！",
+              ],
+              caption: "测试号「接口配置信息」修改区：先在本地保存，再在网页点提交",
+              svg: () => svgWindowShell("测试号网页 · 接口配置信息填写", `
+                <rect x="24" y="54" width="592" height="276" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="46" y="88" font-size="14" font-weight="800" fill="#0f172a">接口配置信息（只需填 2 个框）</text>
+
+                <text x="46" y="128" font-size="13" font-weight="700" fill="#475569">URL</text>
+                <rect x="130" y="106" width="440" height="36" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="142" y="129" font-size="11.5" font-family="monospace" fill="#0f172a">${state.sim.tunnelDomain}/api/bot/wechat-mp/callback</text>
+
+                <text x="46" y="182" font-size="13" font-weight="700" fill="#475569">Token</text>
+                <rect x="130" y="160" width="440" height="36" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="142" y="183" font-size="12" font-family="monospace" fill="#0f172a">${state.sim.mpToken}</text>
+
+                <rect x="130" y="216" width="110" height="36" rx="8" fill="#07c160"/>
+                <text x="185" y="239" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">提交</text>
+
+                <rect x="260" y="216" width="188" height="36" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+                <text x="354" y="239" text-anchor="middle" font-size="12.5" font-weight="800" fill="#059669">✓ 页面上方弹出：配置成功</text>
+
+                <rect x="46" y="272" width="524" height="40" rx="10" fill="#fff1f2" stroke="#fecdd3"/>
+                <text x="64" y="297" font-size="12" font-weight="700" fill="#be123c">⚠️ 顺序口诀：先点我左侧的「保存」，再去测试号点绿色的「提交」！</text>
+
+                ${svgRedFocus(126, 102, 448, 98, "1", "① 贴入 URL 与 Token", true)}
+                ${svgRedFocus(126, 212, 118, 44, "2", "② 点提交变绿", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：按正确顺序验证连接</span>
+                  <span style="font-size:12px;color:${state.sim.mpSaved ? '#059669' : '#64748b'};">
+                    ${state.sim.mpSaved ? "✅ 已保存，测试号可提交" : "待保存"}
+                  </span>
+                </div>
+                <button class="btn btn-violet" onclick="saveMpSim()">💾 第一步：先保存测试号参数</button>
+                ${state.sim.mpSaved ? `
+                  <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:11px;padding:10px 12px;font-size:12.5px;color:#065f46;">
+                    ✅ 本地已准备好对暗号啦！现在可以去测试号网页点绿色「提交」了。
+                  </div>
+                ` : ""}
+              `,
+            },
+            {
+              navTitle: "微信里直接开聊",
+              title: "扫一下测试号二维码，就在微信里聊起来！",
+              eli12: "测试号页面下面有一个大大的「测试号二维码」。掏出微信扫一扫点关注，你的微信聊天列表里就会多出一个专属对话窗口！现在就算 AI 写一篇长长的复习提纲，也会稳稳推到你的微信里！",
+              actions: [
+                "在测试号网页再往下拉一格，用自己微信扫一下「测试号二维码」并关注。",
+                "直接像跟好朋友聊天一样给它发微信：“明早有啥课？顺便提醒我后天交实验报告”。",
+                "想接收每天早晚报模板消息，只需在测试号页面新建一个模板填上 ID 就行！",
+              ],
+              caption: "微信关注测试号 → 长回答不超时 + 早晚报模板推送",
+              svg: () => svgWindowShell("🎉 微信测试号满血对话效果", `
+                <rect x="26" y="56" width="218" height="272" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+                <text x="135" y="86" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">测试号二维码</text>
+                <rect x="70" y="102" width="130" height="130" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+                <rect x="86" y="118" width="24" height="24" fill="#0f172a"/><rect x="160" y="118" width="24" height="24" fill="#0f172a"/>
+                <rect x="86" y="192" width="24" height="24" fill="#0f172a"/><rect x="122" y="148" width="28" height="28" fill="#07c160" rx="6"/>
+                <rect x="124" y="188" width="54" height="24" fill="#0f172a"/>
+                <text x="135" y="258" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">微信号列表直接可见</text>
+                <text x="135" y="278" text-anchor="middle" font-size="11" fill="#64748b">不用下新 App，不换号</text>
+
+                <!-- 右侧微信聊天气泡 -->
+                <rect x="272" y="52" width="336" height="284" rx="22" fill="#1e293b"/>
+                <rect x="282" y="62" width="316" height="264" rx="16" fill="#ededed"/>
+                <rect x="282" y="62" width="316" height="36" rx="16" fill="#f7f7f7"/>
+                <rect x="282" y="82" width="316" height="16" fill="#f7f7f7"/>
+                <text x="440" y="85" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">微信 · ${escapeHtml(state.sim.botName)}（测试号）</text>
+
+                <rect x="372" y="110" width="212" height="30" rx="8" fill="#95ec69"/>
+                <text x="478" y="129" text-anchor="middle" font-size="11.5" fill="#0f172a">帮我总结一下明天的课和 DDL</text>
+
+                <rect x="296" y="150" width="246" height="86" rx="8" fill="#ffffff"/>
+                <text x="308" y="170" font-size="11" font-weight="800" fill="#059669">✓ 通过客服消息完整推送（不超时！）</text>
+                <text x="308" y="188" font-size="11" fill="#0f172a">明天共有 2 节课：08:00 高等数学、</text>
+                <text x="308" y="204" font-size="11" fill="#0f172a">14:00 计算机网络。另有「大物报告」</text>
+                <text x="308" y="220" font-size="11" fill="#e11d48" font-weight="700">还剩 1 天截止，记得今晚收尾哦～</text>
+
+                <rect x="296" y="246" width="246" height="64" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+                <text x="308" y="266" font-size="11.5" font-weight="800" fill="#6d28d9">☀️ [模板消息] 今日学习早报</text>
+                <text x="308" y="284" font-size="11" fill="#475569">待复习闪卡 14 张 · 今日课程 2 节</text>
+                <text x="308" y="300" font-size="10.5" fill="#7c3aed">点击卡片打开手机工作台 →</text>
+
+                ${svgRedFocus(66, 98, 138, 138, "1", "① 微信扫它关注", false)}
+              `),
+              renderSim: () => `
+                <div class="sim-box-title">
+                  <span>🛠️ 模拟体验：测试异步长回复 &amp; 早报模板</span>
+                </div>
+                <button class="btn btn-violet" onclick="sendMockMpDigest()">📨 模拟发一条微信客服长回复</button>
+                ${state.sim.mpDigestSent ? `
+                  <div class="phone-toast-preview">
+                    <div style="width:28px;height:28px;border-radius:8px;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">AI</div>
+                    <div style="font-size:12.5px;">
+                      <div style="font-weight:800;color:#ddd6fe;">微信客服消息 · 刚刚送达（耗时 7.4 秒，未触发 5 秒超时）</div>
+                      <div>我已经把刚才的复习提纲写进你 D 盘笔记里，顺便帮你建好了明天上午的日程啦～</div>
+                    </div>
+                  </div>
+                ` : ""}
+              `,
+            },
+          ],
+        },
+      };
+    }
+
+    // =========================================================================
+    // 四、页面渲染与交互控制函数
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastFloat");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function startWizard(planKey) {
+      state.activePlan = planKey;
+      state.stepIndex = 0;
+      document.getElementById("homeView").style.display = "none";
+      document.getElementById("wizardView").classList.add("active");
+      document.getElementById("backHomeBtn").style.display = "inline-flex";
+      renderWizard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goHome() {
+      state.activePlan = null;
+      document.getElementById("wizardView").classList.remove("active");
+      document.getElementById("homeView").style.display = "block";
+      document.getElementById("backHomeBtn").style.display = "none";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setPlatform(plat) {
+      state.platform = plat;
+      document.getElementById("btnFeishu").classList.toggle("active", plat === "feishu");
+      document.getElementById("btnDingtalk").classList.toggle("active", plat === "dingtalk");
+      renderWizard();
+    }
+
+    function jumpToStep(idx) {
+      state.stepIndex = idx;
+      renderWizard();
+    }
+
+    function prevStep() {
+      if (state.stepIndex > 0) {
+        state.stepIndex--;
+        renderWizard();
+      }
+    }
+
+    function nextStep() {
+      if (state.stepIndex < 3) {
+        state.stepIndex++;
+        renderWizard();
+      } else {
+        showToast("🎉 太棒了！你已走完这套方案的全部 4 步演示，点左上角可换看其他方案。");
+      }
+    }
+
+    function renderWizard() {
+      const all = getPlanData();
+      const plan = all[state.activePlan];
+      if (!plan) return;
+      const step = plan.steps[state.stepIndex];
+
+      // 头部信息与平台切换显隐
+      const badge = document.getElementById("wizBadge");
+      badge.textContent = plan.badge;
+      badge.setAttribute("style", plan.badgeStyle);
+      document.getElementById("wizTitle").textContent = plan.title;
+      document.getElementById("wizDesc").textContent = plan.desc;
+      document.getElementById("platformSwitchWrap").style.display =
+        state.activePlan === "plan2" ? "block" : "none";
+
+      // 渲染 4 步进度条
+      const track = document.getElementById("stepperTrack");
+      track.innerHTML = plan.steps
+        .map((s, idx) => {
+          const cls = idx === state.stepIndex ? "current" : idx < state.stepIndex ? "done" : "";
+          const numTxt = idx < state.stepIndex ? "✓" : idx + 1;
+          return `
+            <button class="step-pill ${cls}" onclick="jumpToStep(${idx})">
+              <span class="step-num">${numTxt}</span>
+              <span class="step-label">第 ${idx + 1} 步 · ${s.navTitle}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      // 左侧文本与动作列表
+      document.getElementById("stepHeaderTag").textContent = `STEP ${state.stepIndex + 1} / 4`;
+      document.getElementById("stepTitle").textContent = step.title;
+      document.getElementById("stepEli12").innerHTML = step.eli12;
+      document.getElementById("stepActions").innerHTML = step.actions
+        .map((act, i) => `<li><span class="num-dot">${i + 1}</span><span>${act}</span></li>`)
+        .join("");
+      document.getElementById("stepSimBox").innerHTML = step.renderSim();
+
+      // 右侧高保真 SVG 图
+      document.getElementById("svgContainer").innerHTML = step.svg();
+      document.getElementById("svgCaption").textContent = step.caption;
+
+      // 底部按钮状态
+      document.getElementById("prevBtn").disabled = state.stepIndex === 0;
+      document.getElementById("stepProgressText").textContent = `当前第 ${state.stepIndex + 1} 步，共 4 步`;
+      const nextBtn = document.getElementById("nextBtn");
+      nextBtn.textContent = state.stepIndex === 3 ? "🎉 完成演示（返回或切换）" : "这一步做好了，下一步 →";
+      nextBtn.className = "btn " + (state.stepIndex === 3 ? "btn-emerald" : "btn-primary");
+    }
+
+    // =========================================================================
+    // 五、各个步骤的模拟沙盒响应函数
+    // =========================================================================
+    function toggleAdvancedNote() {
+      const body = document.getElementById("advNoteBody");
+      const open = body.classList.toggle("open");
+      document.getElementById("advArrow").textContent = open ? "收起 ▴" : "展开查看 ▾";
+    }
+
+    function openDiagModal() {
+      document.getElementById("diagModal").classList.add("open");
+    }
+
+    function closeDiagModal() {
+      document.getElementById("diagModal").classList.remove("open");
+    }
+
+    function copyText(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(
+          () => showToast("✅ 已复制到剪贴板！"),
+          () => showToast("📋 示例已选中：" + txt)
+        );
+      } else {
+        showToast("📋 示例内容：" + txt);
+      }
+    }
+
+    function fillDemoToken() {
+      state.sim.pushplusToken = "7a9c3e8b12f04d9a8c3b1e5f709d2a11";
+      renderWizard();
+      showToast("✨ 已填入演示暗号，点右下角「下一步」测一响！");
+    }
+
+    function triggerMockPush() {
+      state.sim.pushTested = true;
+      renderWizard();
+      showToast("🔔 微信模拟通知已弹出！");
+    }
+
+    function setNetworkMode(mode) {
+      state.sim.networkMode = mode;
+      renderWizard();
+      showToast(mode === "lan" ? "🏠 已切到同一 Wi-Fi 免配置模式" : "🚇 已模拟开启一键外网通道");
+    }
+
+    function fillDemoPlan2() {
+      state.sim.appId = state.platform === "feishu" ? "cli_a729c81f9b38d00d" : "dingv8k3m2p9x1q0z";
+      state.sim.appSecret = "K9mP8x2Q7zLw4vN1rT6yB3cF5hJ0dS";
+      renderWizard();
+      showToast("✨ 已填入演示 ID 和 Secret，点下一步看长连接怎么选！");
+    }
+
+    function connectWsSim() {
+      state.sim.wsConnected = true;
+      renderWizard();
+      showToast("🔌 模拟长连接拨通成功，绿灯已亮！");
+    }
+
+    function toggleTunnelSim() {
+      state.sim.tunnelOn = true;
+      const rand = Math.random().toString(36).slice(2, 6);
+      state.sim.tunnelDomain = `https://scholar-${rand}.hostc.app`;
+      renderWizard();
+      showToast("🚀 模拟外网门牌号已生成！");
+    }
+
+    function fillDemoPlan3() {
+      state.sim.mpAppId = "wx8d4f29a10c5e7b32";
+      state.sim.mpAppSecret = "9c4b8e71a2d3f4098e6a112233445566";
+      renderWizard();
+      showToast("✨ 已填入防超时双钥匙！");
+    }
+
+    function saveMpSim() {
+      state.sim.mpSaved = true;
+      renderWizard();
+      showToast("💾 本地已保存！现在可以去测试号网页点提交了");
+    }
+
+    function sendMockMpDigest() {
+      state.sim.mpDigestSent = true;
+      renderWizard();
+      showToast("📨 异步客服消息模拟送达，再也不怕 5 秒超时！");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# FastAPI Web 框架，用于提供高性能异步 REST API 与静态页面托管
+fastapi>=0.115.0
+# Uvicorn ASGI 服务器，带标准扩展以支持生产级运行
+uvicorn[standard]>=0.32.0
+# 异步 HTTP 客户端，用于调用 DeepSeek / Gemini / OpenAI 兼容大模型接口（支持系统代理）
+httpx>=0.28.0
+# 数据校验与序列化模型库（FastAPI 核心依赖）
+pydantic>=2.10.0
+# 解析 multipart/form-data 表单与文件/图片上传（如课表截图、PDF 资料消化炉）
+python-multipart>=0.0.12
+# 阶段 2 方案 A：本地极速解析 PDF 文字与渲染扫描件页面
+pymupdf>=1.25.0
+# 阶段 2 方案 A：本地解析 Word (.docx) 通知与章程文档
+python-docx>=1.1.2
+# 阶段 2 方案 A：本地解析 PPT (.pptx) 课件内容
+python-pptx>=1.0.2
+# 阶段 3：高速 HTML/XML/RSS 解析与清洗
+lxml>=5.3.0
+# 阶段 3：企业微信官方回调 AES-256-CBC 加解密
+cryptography>=43.0.0
+# 外网随行隧道：管理 cloudflared 进程与残留 PID 安全清理
+psutil>=6.0.0
+# 阶段 3：纯 Python 飞书/钉钉长连接机器人与 hostc v6 隧道 WSS 客户端
+websockets>=13.0

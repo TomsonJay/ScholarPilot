@@ -1,0 +1,45 @@
+"""
+ScholarPilot 万能动态学习画布 2.0 兼容入口门面（Facade）
+核心实现已拆分到 app/studio/ 子包（atoms / presets / compiler / grader / syllabus），
+本文件保留所有导出符号，确保现有路由与测试调用 100% 向后兼容。
+"""
+
+from app.studio import (  # noqa: F401
+    ATOM_TYPES,
+    BATCH_SIZE,
+    SIGN_CODES,
+    STUDIO_BLUEPRINT_TEMPLATES,
+    _build_batch_specs,
+    _default_tongji_chapters,
+    _get_default_presets,
+    _grade_objective_item,
+    _insert_materialized_items,
+    _normalize_blank,
+    _parse_raw_import_fallback,
+    _sanitize_blueprint,
+    analyze_sample_paper_to_blueprint,
+    build_fallback_item_content,
+    compile_new_studio_tool,
+    compile_studio_tool_from_import,
+    compile_studio_tool_from_template,
+    compute_subtitle,
+    create_tool_from_blueprint,
+    evaluate_and_submit_exam,
+    export_tool_exam_pack,
+    generate_batch_items_with_llm,
+    generate_syllabus_from_book,
+    generate_syllabus_from_text,
+    grade_handwritten_photo,
+    grade_subjective_text_item,
+    import_tool_exam_pack,
+    infer_atom_type,
+    load_studio_batch,
+    parse_sections_from_text,
+    plan_exam_blueprint,
+    rebuild_tool_items_from_sections,
+    scan_syllabus_photo,
+    seed_default_studio_data,
+    serialize_syllabus,
+    serialize_tool_detail,
+    serialize_tool_summary,
+)

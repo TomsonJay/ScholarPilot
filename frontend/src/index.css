@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* 全局滚动条与字体基础设置，保证 Windows 与安卓端阅读体验清爽 */
+:root {
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  background-color: #f8fafc;
+  color: #0f172a;
+  /* 锁定页面级横向溢出，保证手机端严格上下滑动、不左右晃动 */
+  overflow-x: hidden;
+}
+
+/* 移动端底部导航栏预留安全距离 */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

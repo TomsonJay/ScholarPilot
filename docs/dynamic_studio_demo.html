@@ -1,0 +1,2859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScholarPilot 学习画布</title>
+  <style>
+    /* ==========================================================================
+       一、全局基础样式（白底 + Slate 文字 + Indigo 主色，圆角 14px，零外部依赖）
+       ========================================================================== */
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --radius: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 32px -8px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ==========================================================================
+       二、吸顶顶栏（56px 高：左 Logo / 中分段切换 / 右 Token 小胶囊）
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--indigo);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 12px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--indigo);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .token-wrap { position: relative; }
+
+    .token-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .token-pill:hover { border-color: var(--indigo); }
+    .token-pill.pulse { transform: scale(1.05); border-color: var(--emerald); }
+
+    .token-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 232px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 12px 14px;
+      font-size: 12.5px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .token-pop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+    }
+
+    .token-pop-row strong { color: var(--text); font-weight: 700; }
+
+    /* ==========================================================================
+       三、通用控件与按钮
+       ========================================================================== */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: inherit;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--indigo); color: #fff; }
+    .btn-primary:hover { background: #4338ca; }
+
+    .btn-soft { background: var(--indigo-soft); color: var(--indigo); }
+    .btn-soft:hover { background: #e0e7ff; }
+
+    .btn-ghost { background: #f1f5f9; color: #334155; }
+    .btn-ghost:hover { background: #e2e8f0; }
+
+    .btn-outline { background: #fff; color: #334155; border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    .btn-emerald { background: var(--emerald-soft); color: var(--emerald); border-color: #a7f3d0; }
+    .btn-emerald:hover { background: #d1fae5; }
+
+    .btn-rose { background: var(--rose-soft); color: var(--rose); border-color: #fecdd3; }
+    .btn-rose:hover { background: #ffe4e6; }
+
+    .btn-amber { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+    .btn-amber:hover { background: #fef3c7; }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-soft); }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       四、「练习」页布局：左侧栏 (240px) + 居中主区卡片 (max-width 760px)
+       ========================================================================== */
+    .practice-layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .sidebar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-title { font-size: 13px; font-weight: 800; color: var(--text); }
+
+    .create-box {
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tool-list { display: flex; flex-direction: column; gap: 4px; }
+
+    .tool-item {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #334155;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tool-item:hover { background: #f1f5f9; }
+    .tool-item.active { background: var(--indigo-soft); color: var(--indigo); font-weight: 700; }
+
+    .main-stage { display: flex; justify-content: center; }
+
+    .practice-card {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 卡头与答题卡面板 */
+    .card-head { display: flex; flex-direction: column; gap: 8px; }
+
+    .card-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title-wrap h1 { margin: 0; font-size: 17px; font-weight: 800; color: var(--text); }
+    .card-subtitle { font-size: 12px; color: var(--muted); }
+
+    .progress-pill {
+      border: 1px solid #c7d2fe;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .progress-pill:hover { background: #e0e7ff; }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--indigo);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .answer-sheet {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .sheet-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .sheet-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sheet-cell {
+      width: 30px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-cell.unloaded { border-style: dashed; color: #94a3b8; background: #f8fafc; }
+    .sheet-cell.correct { background: var(--emerald-soft); border-color: #a7f3d0; color: var(--emerald); }
+    .sheet-cell.wrong { background: var(--rose-soft); border-color: #fecdd3; color: var(--rose); }
+    .sheet-cell.done { background: var(--indigo-soft); border-color: #c7d2fe; color: var(--indigo); }
+    .sheet-cell.current { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+
+    /* 计时条 */
+    .timer-strip {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .timer-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-left { display: flex; align-items: baseline; gap: 10px; }
+
+    .timer-digits {
+      font-size: 24px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--indigo);
+      letter-spacing: 0.5px;
+    }
+
+    .timer-digits.expired { color: var(--rose); }
+
+    .timer-expired-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--rose);
+      background: var(--rose-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .duration-panel {
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dur-chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .dur-chip:hover { border-color: var(--indigo); color: var(--indigo); }
+    .dur-chip.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+    .err-text { font-size: 12px; color: var(--rose); font-weight: 600; }
+
+    /* 题目、题型原子交互与代码编辑器 */
+    .prompt-section { display: flex; flex-direction: column; gap: 11px; }
+
+    .section-tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .passage-box {
+      max-height: 150px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 13px;
+      color: #334155;
+      white-space: pre-wrap;
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .prompt-text {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: pre-wrap;
+      flex: 1;
+    }
+
+    .math-block {
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 15.5px;
+      color: #1e293b;
+    }
+
+    .code-editor {
+      width: 100%;
+      min-height: 120px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    .code-editor:focus { border-color: var(--indigo); }
+
+    .judge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .judge-btn {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .judge-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); }
+    .judge-btn.correct { border-color: var(--emerald); background: var(--emerald-soft); color: #065f46; }
+    .judge-btn.wrong { border-color: var(--rose); background: var(--rose-soft); color: #9f1239; }
+
+    .hint-btn {
+      align-self: flex-start;
+      border: none;
+      background: transparent;
+      color: var(--amber);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 2px 0;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .hint-btn:hover { text-decoration: underline; }
+
+    .hint-body {
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13.5px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s ease;
+    }
+
+    .choice-btn:hover { border-color: var(--indigo); background: var(--indigo-soft); }
+    .choice-btn.correct { border-color: var(--emerald); background: var(--emerald-soft); color: #065f46; font-weight: 700; }
+    .choice-btn.wrong { border-color: var(--rose); background: var(--rose-soft); color: #9f1239; }
+
+    .feedback-card {
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feedback-card.ok { background: var(--emerald-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .feedback-card.err { background: var(--rose-soft); border: 1px solid #fecdd3; color: #9f1239; }
+    .feedback-card.warn { background: var(--amber-soft); border: 1px solid #fde68a; color: #92400e; }
+
+    .explain-toggle {
+      align-self: flex-start;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      font-family: inherit;
+    }
+
+    .rubric-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .sympy-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .unloaded-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 28px 18px;
+      text-align: center;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .card-footer {
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fsrs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+    /* ==========================================================================
+       五、抽屉与弹窗（组卷配方 / 调整抽屉 / JSON 弹窗）
+       ========================================================================== */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 70;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer {
+      width: 320px;
+      max-width: 100%;
+      height: 100%;
+      background: #fff;
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+    .drawer-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+
+    .toggle-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      transition: transform 0.15s ease;
+    }
+
+    .switch.on { background: var(--indigo); }
+    .switch.on::after { transform: translateX(18px); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 620px;
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .recipe-rows { display: flex; flex-direction: column; gap: 8px; }
+
+    .recipe-row {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 0.65fr 0.65fr auto;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .recipe-head {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .code-pre {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      max-height: 400px;
+      overflow: auto;
+    }
+
+    /* ==========================================================================
+       六、「教材」页：两栏 + 吸底操作条
+       ========================================================================== */
+    .syllabus-layout {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 20px 92px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title { margin: 0; font-size: 14.5px; font-weight: 800; }
+    .scan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .scan-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+    }
+
+    .scan-btn:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-soft); }
+
+    .chapter-group { margin-bottom: 14px; }
+    .chapter-heading { font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+
+    .sec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .sec-row.skip span { color: #94a3b8; text-decoration: line-through; }
+
+    .status-pill {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+
+    .status-must { background: var(--rose-soft); color: var(--rose); border-color: #fecdd3; }
+    .status-know { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+    .status-skip { background: #f1f5f9; color: var(--muted); border-color: #cbd5e1; }
+
+    .sticky-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    .sticky-bottom-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.18s ease;
+      z-index: 90;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 860px) {
+      .practice-layout { grid-template-columns: 1fr; padding: 14px 14px 48px; gap: 14px; }
+      .tool-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .tool-item { border-color: var(--border); background: #f8fafc; flex-shrink: 0; }
+      .syllabus-layout { grid-template-columns: 1fr; padding: 14px 14px 86px; }
+      .backdrop { align-items: flex-end; }
+      .drawer { width: 100%; height: auto; max-height: 82vh; border-radius: 18px 18px 0 0; }
+      .brand-name { display: none; }
+      .recipe-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot">✦</span>
+      <span class="brand-name">ScholarPilot 学习画布</span>
+    </div>
+
+    <div class="seg-tabs">
+      <button id="tab-practice" class="seg-btn active" type="button">练习</button>
+      <button id="tab-syllabus" class="seg-btn" type="button">教材</button>
+    </div>
+
+    <div class="token-wrap">
+      <button id="token-pill" class="token-pill" type="button">Token 0</button>
+      <div id="token-popover" class="token-popover hidden">
+        <div class="token-pop-row"><span>本地操作</span><strong id="pop-local">0 次（0 token）</strong></div>
+        <div class="token-pop-row"><span>AI 累计</span><strong id="pop-ai">0 tokens</strong></div>
+        <div class="token-pop-row"><span>约花费</span><strong id="pop-cost">¥0.0000</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 「练习」页 -->
+  <main id="view-practice" class="practice-layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-title">我的学习工具</span>
+        <button id="btn-toggle-create" class="btn btn-soft" type="button" style="padding:4px 10px;">＋ 新建</button>
+      </div>
+
+      <div id="create-panel" class="create-box hidden">
+        <input id="new-tool-input" class="input" placeholder="如：5道选择，2道代码，60分钟" />
+        <div class="row" style="justify-content:flex-end;">
+          <button id="btn-cancel-create" class="btn btn-ghost" type="button">取消</button>
+          <button id="btn-do-create" class="btn btn-primary" type="button">生成</button>
+        </div>
+      </div>
+
+      <div id="tool-list" class="tool-list"></div>
+    </aside>
+
+    <section class="main-stage">
+      <article class="practice-card">
+        <div class="card-head">
+          <div class="card-head-top">
+            <div class="card-title-wrap">
+              <h1 id="card-title"></h1>
+              <button id="btn-progress-sheet" class="progress-pill" type="button">1 / 12 ▾</button>
+            </div>
+            <div class="row">
+              <button id="btn-open-recipe" class="icon-btn" type="button">📋 题量</button>
+              <button id="btn-open-drawer" class="icon-btn" type="button">⚙ 调整</button>
+              <button id="btn-open-json" class="icon-btn" type="button">{ }</button>
+            </div>
+          </div>
+          <div id="card-subtitle" class="card-subtitle"></div>
+          <div class="progress-track"><div id="card-progress-bar" class="progress-fill" style="width:10%;"></div></div>
+          <div id="answer-sheet-panel" class="answer-sheet hidden"></div>
+        </div>
+
+        <!-- 整卷共用计时条 -->
+        <div id="timer-strip" class="timer-strip hidden">
+          <div class="timer-main">
+            <div class="timer-left">
+              <span id="timer-digits" class="timer-digits">90:00</span>
+              <span id="timer-expired-tag" class="timer-expired-tag hidden">时间到</span>
+            </div>
+            <div class="row">
+              <button id="btn-timer-toggle" class="btn btn-primary" type="button">开始</button>
+              <button id="btn-timer-reset" class="btn btn-ghost" type="button">重置</button>
+              <button id="btn-timer-dur" class="btn btn-outline" type="button">⏱ 时长</button>
+            </div>
+          </div>
+          <div id="inline-dur-panel" class="duration-panel hidden"></div>
+        </div>
+
+        <!-- 题目、交互与反馈 -->
+        <div id="dynamic-body" class="prompt-section"></div>
+
+        <!-- 卡底 -->
+        <div class="card-footer">
+          <div id="fsrs-row" class="fsrs-grid hidden">
+            <button id="fsrs-1" class="btn btn-rose" type="button">忘了</button>
+            <button id="fsrs-2" class="btn btn-amber" type="button">模糊</button>
+            <button id="fsrs-3" class="btn btn-soft" type="button">记得</button>
+            <button id="fsrs-4" class="btn btn-emerald" type="button">秒答</button>
+          </div>
+          <div class="nav-row">
+            <button id="btn-prev" class="btn btn-outline" type="button">上一题</button>
+            <span id="wrong-count-label" style="font-size:12px;color:var(--muted);">错题本 0 道</span>
+            <button id="btn-next" class="btn btn-soft" type="button">下一题</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- 「教材」页 -->
+  <section id="view-syllabus" class="hidden">
+    <div class="syllabus-layout">
+      <aside class="panel-card">
+        <h2 class="panel-title">导入教材</h2>
+        <input id="book-name-input" class="input" value="同济第七版《高等数学》上册" />
+        <button id="btn-gen-book" class="btn btn-primary" type="button">生成目录</button>
+
+        <div class="scan-grid">
+          <button id="btn-scan-cat" class="scan-btn" type="button"><span>📷</span><span>拍目录</span></button>
+          <button id="btn-scan-key" class="scan-btn" type="button"><span>🖍️</span><span>拍重点</span></button>
+          <button id="btn-scan-hw" class="scan-btn" type="button"><span>📝</span><span>拍习题</span></button>
+        </div>
+      </aside>
+
+      <div class="panel-card">
+        <h2 id="syllabus-title" class="panel-title">教材目录</h2>
+        <div id="syllabus-tree"></div>
+      </div>
+    </div>
+
+    <div class="sticky-bottom-bar">
+      <div class="sticky-bottom-inner">
+        <span id="syllabus-summary">必考 0 节 · 约 0 字</span>
+        <button id="btn-launch-exam" class="btn btn-primary" type="button">生成模拟卷</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 「📋 题量」组卷配方弹窗 -->
+  <div id="recipe-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="drawer-head">
+        <h2>自定义题量与题型</h2>
+        <button id="btn-close-recipe" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="recipe-row recipe-head">
+        <span>大题名称</span><span>题型</span><span>题量</span><span>分值</span><span></span>
+      </div>
+      <div id="recipe-rows" class="recipe-rows"></div>
+
+      <div class="row" style="justify-content:space-between;">
+        <button id="btn-add-section" class="btn btn-soft" type="button">＋ 加大题</button>
+        <span id="recipe-summary" style="font-size:12.5px;font-weight:700;color:var(--text);"></span>
+      </div>
+
+      <div id="recipe-error" class="err-text hidden"></div>
+
+      <div class="row" style="padding-top:8px;border-top:1px solid var(--border);">
+        <input id="recipe-quick-input" class="input" style="flex:1;" placeholder="一句话配题：如 5道选择，2道代码题" />
+        <button id="btn-apply-recipe" class="btn btn-primary" type="button">应用配方</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧「⚙ 调整」抽屉 -->
+  <div id="drawer-backdrop" class="backdrop hidden">
+    <div id="drawer-panel" class="drawer">
+      <div class="drawer-head">
+        <h2>调整界面积木</h2>
+        <button id="btn-close-drawer" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div class="toggle-list">
+        <div class="toggle-row">
+          <span>倒计时</span>
+          <button id="sw-timer" class="switch" type="button" aria-label="切换倒计时"></button>
+        </div>
+        <div id="drawer-dur-slot" class="duration-panel hidden" style="padding:10px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;"></div>
+
+        <div class="toggle-row">
+          <span>朗读</span>
+          <button id="sw-tts" class="switch" type="button" aria-label="切换朗读"></button>
+        </div>
+        <div class="toggle-row">
+          <span>提示</span>
+          <button id="sw-hint" class="switch" type="button" aria-label="切换提示"></button>
+        </div>
+        <div class="toggle-row">
+          <span>拍照交卷</span>
+          <button id="sw-photo" class="switch" type="button" aria-label="切换拍照交卷"></button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
+        <input id="tweak-input" class="input" placeholder="一句话调整，如：加上提示" />
+        <button id="btn-apply-tweak" class="btn btn-primary" type="button">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「{ }」蓝图 JSON 弹窗 -->
+  <div id="json-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="drawer-head">
+        <h2>当前蓝图配方</h2>
+        <button id="btn-close-json" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="json-size-note" style="font-size:12px;color:var(--muted);"></div>
+      <pre id="json-code" class="code-pre"></pre>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ========================================================================
+       一、7 种通用交互原子注册表（不写死任何具体考试页面，全靠积木组合）
+       ======================================================================== */
+    const ATOM_TYPES = {
+      choice: { label: "单选" },
+      judge: { label: "判断" },
+      blank: { label: "填空" },
+      code: { label: "代码" },
+      essay: { label: "大题" },
+      reading: { label: "阅读" },
+      flashcard: { label: "翻卡" }
+    };
+
+    const BATCH_SIZE = 10; // 超长试卷分批加载，每批 10 题，绝不一次浪费 Token
+
+    /* ========================================================================
+       二、全局状态（每道题独立存档，切题与改积木绝不丢失进度）
+       ======================================================================== */
+    let localOpsCount = 0;
+    let aiTokensTotal = 0;
+    let wrongBookCount = 0;
+
+    let activeToolId = "cet4";
+    let currentItemIndex = 0;
+    let answerSheetOpen = false;
+
+    let timerInterval = null;
+    let timerRemaining = 0;
+    let timerRunning = false;
+    let inlineDurOpen = false;
+    let recipeDraftSections = [];
+
+    /* ========================================================================
+       三、通用样例题目生成器（根据大题名称与原子类型生成逼真题干与参考答案）
+       ======================================================================== */
+    function buildSampleItemContent(sectionName, atomType, indexInSection, titleCtx) {
+      const n = indexInSection + 1;
+      const topic = titleCtx || sectionName;
+
+      if (atomType === "choice") {
+        return {
+          prompt: `【${sectionName} · 第 ${n} 题】关于「${topic}」的核心判定，下列哪项正确？`,
+          options: [
+            "A. 必须先核对前置条件与适用边界",
+            "B. 无需条件直接套用最终结论",
+            "C. 忽略特殊反例直接近似处理",
+            "D. 以上说法均不成立"
+          ],
+          correct_index: 0,
+          hint: "先抓前提条件与边界约束，排除绝对化表述。",
+          answer: "A 正确：任何学科或考规题目，审清前置条件都是第一原则。"
+        };
+      }
+
+      if (atomType === "judge") {
+        const expectedTrue = n % 2 === 1;
+        return {
+          prompt: `【${sectionName} · 第 ${n} 题】判断正误：在「${topic}」规则下，${
+            expectedTrue ? "遇到特殊临界情形时应优先遵守安全与规范底线" : "只要速度够快就可以跳过基础检查步骤"
+          }。`,
+          correct_judge: expectedTrue,
+          hint: "想想规则设立的初衷是稳妥合规还是图省事。",
+          answer: expectedTrue ? "正确：临界情形必须守住规范底线。" : "错误：跳过基础检查极易触发失误。"
+        };
+      }
+
+      if (atomType === "blank") {
+        return {
+          prompt: `【${sectionName} · 第 ${n} 题】请补全核心关键概念：\n在「${topic}」推导中，核心前提是保证（ ____ ）条件成立。`,
+          blank_answer: "边界",
+          hint: "提示：两个字，例如“边界”或“守恒”。",
+          answer: "参考答案：边界（接通大模型后会按章节生成精确专业填空）。"
+        };
+      }
+
+      if (atomType === "code") {
+        return {
+          prompt: `【${sectionName} · 第 ${n} 题】编写函数 solve(nums)，返回数组中所有大于 0 的元素之和。`,
+          starter_code: "function solve(nums) {\n  // 在此补全代码\n  return nums.filter(x => x > 0).reduce((a, b) => a + b, 0);\n}",
+          hint: "提示：可以用 filter 过滤正数后用 reduce 累加。",
+          rubric: ["正确过滤非正数 (+5分)", "正确处理空数组返回 0 (+5分)"],
+          answer: "先 filter(x => x > 0) 再求和，时间复杂度 O(n)。"
+        };
+      }
+
+      if (atomType === "reading") {
+        return {
+          prompt: `根据上方短文，第 ${n} 题作者最核心的观点是？`,
+          passage: `【${sectionName} 阅读材料 ${n}】\nActive recall and spaced repetition consistently outperform passive re-reading in long-term retention studies. When learners test themselves before reviewing notes, memory traces strengthen significantly even if initial recall feels effortful.`,
+          options: [
+            "A. 主动回想与间隔重复比反复死读更有效",
+            "B. 反复抄写课本是最快的记忆法",
+            "C. 考前突击可以完全替代日常复习",
+            "D. 做题时感到吃力说明方法一定错了"
+          ],
+          correct_index: 0,
+          hint: "定位首句关键词：outperform（优于）。",
+          answer: "选 A：主动提取（active recall）虽然吃力但长期记忆效果最好。"
+        };
+      }
+
+      if (atomType === "flashcard") {
+        return {
+          prompt: `${topic} · 核心词条 #${n}`,
+          tts_text: `item ${n}`,
+          hint: "试着先口述定义，再举一个生活例子。",
+          answer: `这是「${sectionName}」的第 ${n} 张记忆卡，支持本地 FSRS 防遗忘排期。`
+        };
+      }
+
+      return {
+        prompt: `【${sectionName} · 第 ${n} 题】结合「${topic}」要求，完成完整分析与步骤作答。`,
+        sections: ["核心依据 / 论点", "完整推导与结论"],
+        hint: "分点作答：先亮结论或公式，再写推导过程。",
+        rubric: ["结构清晰、分步到位 (+50%)", "核心依据准确无遗漏 (+50%)"],
+        answer: "按采分点分步书写最稳，不丢步骤分。"
+      };
+    }
+
+    /* ========================================================================
+       三点五、由 sections[] 生成全部答题卡槽位（首批 10 题加载，其余按需懒加载）
+       ======================================================================== */
+    function materializeItemsFromSections(bp, loadedCount = BATCH_SIZE) {
+      const items = [];
+      let globalIdx = 0;
+
+      bp.sections.forEach((sec) => {
+        const count = Math.max(1, Math.min(100, Number(sec.count) || 1));
+        const points = Math.max(1, Math.min(50, Number(sec.pointsEach) || 5));
+        const presets = sec.sampleItems || [];
+
+        for (let i = 0; i < count; i++) {
+          const isPreloaded = presets[i] ? true : globalIdx < loadedCount;
+          const content = presets[i]
+            ? JSON.parse(JSON.stringify(presets[i]))
+            : isPreloaded
+            ? buildSampleItemContent(sec.name, sec.atomType, i, bp.title)
+            : null;
+
+          items.push({
+            globalIndex: globalIdx,
+            sectionId: sec.id,
+            sectionName: sec.name,
+            atomType: sec.atomType,
+            points,
+            loaded: isPreloaded,
+            ...(content || {})
+          });
+          globalIdx += 1;
+        }
+      });
+
+      bp.items = items;
+      bp.itemStates = {};
+      updateBlueprintSubtitle(bp);
+    }
+
+    function updateBlueprintSubtitle(bp) {
+      const totalQ = bp.sections.reduce((acc, s) => acc + Number(s.count || 0), 0);
+      const totalPts = bp.sections.reduce((acc, s) => acc + Number(s.count || 0) * Number(s.pointsEach || 0), 0);
+      const mins = bp.features.timerSeconds > 0 ? ` · ${Math.round(bp.features.timerSeconds / 60)} 分钟` : "";
+      bp.subtitle = `共 ${totalQ} 题 · 满分 ${totalPts} 分${mins}`;
+    }
+
+    /* ========================================================================
+       四、4 套多题型默认工具（证明多题型、足题量直接可用）
+       ======================================================================== */
+    const PRESET_TOOLS = {
+      cet4: {
+        id: "cet4",
+        navLabel: "📖 四级单词",
+        title: "四级高频词汇",
+        features: { timerSeconds: 0, tts: true, hint: true, photoUpload: false, sympyVerified: false },
+        sections: [
+          {
+            id: "sec_cet4_vocab",
+            name: "核心高频词",
+            atomType: "flashcard",
+            count: 10,
+            pointsEach: 10,
+            sampleItems: [
+              { prompt: "resilient  /rɪˈzɪliənt/", tts_text: "resilient", hint: "re(回)+sil(跳)→有韧性的", answer: "adj. 有弹性的；能迅速恢复的\n例句：Learners are resilient after setbacks." },
+              { prompt: "ambiguous  /æmˈbɪɡjuəs/", tts_text: "ambiguous", hint: "ambi(两边)+ag(走)→模棱两可", answer: "adj. 模棱两可的；含糊不清的\n例句：The wording was ambiguous." },
+              { prompt: "ubiquitous  /juːˈbɪkwɪtəs/", tts_text: "ubiquitous", hint: "ubi(到处)→无处不在的", answer: "adj. 无所不在的\n例句：Smartphones are ubiquitous on campus." },
+              { prompt: "pragmatic  /præɡˈmætɪk/", tts_text: "pragmatic", hint: "pragma(行动)→务实的", answer: "adj. 务实的；讲究实际的\n例句：We took a pragmatic approach." },
+              { prompt: "inevitable  /ɪnˈevɪtəbl/", tts_text: "inevitable", hint: "in(不)+evit(避开)→不可避免", answer: "adj. 不可避免的\n例句：Change is inevitable in technology." },
+              { prompt: "coherent  /kəʊˈhɪərənt/", tts_text: "coherent", hint: "co(共同)+her(粘)→条理清晰的", answer: "adj. 连贯的；条理清晰的\n例句：Write a coherent essay." },
+              { prompt: "allocate  /ˈæləkeɪt/", tts_text: "allocate", hint: "al+loc(地方)→分配到各处", answer: "v. 分配；拨出\n例句：Allocate 30 minutes to reading." },
+              { prompt: "plausible  /ˈplɔːzəbl/", tts_text: "plausible", hint: "plaus(鼓掌)→貌似有理的", answer: "adj. 看似合理的；说得通的\n例句：That sounds like a plausible plan." },
+              { prompt: "scrutinize  /ˈskruːtənaɪz/", tts_text: "scrutinize", hint: "细查每一个角落", answer: "v. 仔细检查；审视\n例句：Scrutinize every assumption." },
+              { prompt: "versatile  /ˈvɜːsətaɪl/", tts_text: "versatile", hint: "vers(转)→多才多艺、多用途的", answer: "adj. 多才多艺的；通用的\n例句：A versatile learning canvas." }
+            ]
+          }
+        ]
+      },
+
+      calculus: {
+        id: "calculus",
+        navLabel: "📐 高数模考",
+        title: "高数期末模拟卷",
+        features: { timerSeconds: 5400, tts: false, hint: true, photoUpload: true, sympyVerified: true },
+        sections: [
+          {
+            id: "sec_calc_1",
+            name: "一、单选题",
+            atomType: "choice",
+            count: 5,
+            pointsEach: 4,
+            sampleItems: [
+              { prompt: "求极限 lim(x→0) (sin x - x) / x³ 的值：", math: "lim (x → 0) [ (sin x - x) / x³ ] = ?", options: ["A. 0", "B. -1/6", "C. 1/6", "D. -1/2"], correct_index: 1, hint: "用 sin x = x - x³/6 + o(x³) 泰勒展开。", answer: "分子剩 -x³/6，除以 x³ 得 -1/6。" },
+              { prompt: "闭区间连续、开区间可导且 f(a)=f(b)，必有 f'(ξ)=0，这是：", math: "f(a)=f(b) ⇒ ∃ξ∈(a,b), f'(ξ)=0", options: ["A. 拉格朗日", "B. 柯西", "C. 罗尔定理", "D. 积分中值"], correct_index: 2, hint: "两端同高必有平坡。", answer: "罗尔定理要求闭连续、开可导且端点相等。" },
+              { prompt: "当 x→0 时，与 1 - cos x 等价的无穷小是：", math: "1 - cos x ~ ?", options: ["A. x", "B. x² / 2", "C. x²", "D. sin x"], correct_index: 1, hint: "半角公式 1 - cos x = 2sin²(x/2)。", answer: "2(x/2)² = x²/2。" },
+              { prompt: "函数 y = x·e⁻ˣ 的极大值点为：", math: "y' = (1 - x)e⁻ˣ", options: ["A. x = 0", "B. x = 1", "C. x = -1", "D. x = e"], correct_index: 1, hint: "令导数为 0 检查左右正负。", answer: "x<1 时 y'>0，x>1 时 y'<0，故 x=1 为极大值点。" },
+              { prompt: "定积分 ∫₋₁¹ (x³ + cos x) dx 中奇函数部分积分值为：", math: "∫₋ₐᵃ odd(x) dx", options: ["A. 0", "B. 1", "C. 2", "D. 2 sin 1"], correct_index: 0, hint: "对称区间上奇函数积分为零。", answer: "x³ 为奇函数，在 [-1,1] 上积分为 0。" }
+            ]
+          },
+          {
+            id: "sec_calc_2",
+            name: "二、填空题",
+            atomType: "blank",
+            count: 4,
+            pointsEach: 5,
+            sampleItems: [
+              { prompt: "重要极限：lim(x→∞) (1 + 1/x)ˣ = （ ____ ）。", blank_answer: "e", hint: "自然对数的底。", answer: "重要极限直接等于 e。" },
+              { prompt: "若 ∫ f(x)dx = sin 2x + C，则 f(x) = （ ____ ）。", blank_answer: "2cos2x", hint: "对右边求导即可。", answer: "(sin 2x)' = 2cos2x。" },
+              { prompt: "曲线 y = x² 在点 (1, 1) 处的切线斜率为（ ____ ）。", blank_answer: "2", hint: "求 y'=2x 代入 x=1。", answer: "y'(1) = 2×1 = 2。" },
+              { prompt: "幂级数展开中 ln(1 + x) 当 x=0 处的导数值为（ ____ ）。", blank_answer: "1", hint: "1/(1+x) 在 x=0 取值。", answer: "1/(1+0) = 1。" }
+            ]
+          },
+          {
+            id: "sec_calc_3",
+            name: "三、计算证明",
+            atomType: "essay",
+            count: 3,
+            pointsEach: 20,
+            sampleItems: [
+              { prompt: "求不定积分 ∫ x · eˣ dx，写出分部积分全过程。", math: "∫ x · eˣ dx", sections: ["分部设定 u 与 dv", "完整求解与结果"], hint: "口诀：反对幂指三，把 eˣ 凑进微分。", rubric: ["正确写出 uv - ∫vdu (+10分)", "得 (x-1)eˣ + C (+10分)"], answer: "原式 = x·eˣ - ∫eˣ dx = (x - 1)eˣ + C。" },
+              { prompt: "证明方程 x³ - 3x + 1 = 0 在区间 (0, 1) 内至少有一个实根。", math: "f(0)·f(1) < 0", sections: ["构造连续函数与端点值", "零点定理结论"], hint: "分别计算 f(0) 与 f(1)。", rubric: ["说明闭区间连续 (+8分)", "f(0)=1, f(1)=-1 异号 (+12分)"], answer: "f(0)=1>0，f(1)=-1<0，由零点定理得证。" },
+              { prompt: "求由抛物线 y = x² 与直线 y = x 所围成的平面图形面积。", math: "S = ∫₀¹ (x - x²) dx", sections: ["求交点确定积分限", "定积分计算面积"], hint: "联立 x² = x 解出交点 0 与 1。", rubric: ["交点 (0,0) 与 (1,1) (+8分)", "积分得 1/6 (+12分)"], answer: "[x²/2 - x³/3]₀¹ = 1/2 - 1/3 = 1/6。" }
+            ]
+          }
+        ]
+      },
+
+      law: {
+        id: "law",
+        navLabel: "⚖️ 法考案例",
+        title: "法考客观 + 主观联练",
+        features: { timerSeconds: 1800, tts: false, hint: true, photoUpload: false, sympyVerified: false },
+        sections: [
+          {
+            id: "sec_law_1",
+            name: "一、判断题",
+            atomType: "judge",
+            count: 3,
+            pointsEach: 10,
+            sampleItems: [
+              { prompt: "动产善意取得必须以受让人“善意且支付合理对价并完成交付”为前提。", correct_judge: true, hint: "回顾《民法典》第 311 条三要件。", answer: "正确：缺一不可。" },
+              { prompt: "普通个人在闲鱼偶尔转卖个人闲置物品，天然适用《消保法》退一赔三。", correct_judge: false, hint: "退一赔三针对的是“经营者”。", answer: "错误：非持续营利经营者一般不适用惩罚性赔偿。" },
+              { prompt: "限制民事行为能力人纯获利益的民事法律行为，无需法定代理人追认即有效。", correct_judge: true, hint: "纯获利益（如受赠无负担财产）直接有效。", answer: "正确。" }
+            ]
+          },
+          {
+            id: "sec_law_2",
+            name: "二、三段论案例",
+            atomType: "essay",
+            count: 2,
+            pointsEach: 35,
+            sampleItems: [
+              { prompt: "甲把电脑借给乙，乙市价卖给不知情的丙并交付。甲要求丙返还，是否支持？", sections: ["1. 大前提（法律要件）", "2. 小前提（事实涵摄）", "3. 结论"], hint: "无权处分 + 善意取得。", rubric: ["点明无权处分 (+10分)", "善意取得三要件 (+15分)", "甲向乙追偿 (+10分)"], answer: "不支持返还，丙善意取得所有权。" },
+              { prompt: "张某网购标注“正品”的耳机收货后实为高仿，分析撤销权与赔偿边界。", sections: ["1. 欺诈撤销分析", "2. 经营者身份界定", "3. 结论"], hint: "先判断合同效力，再看赔偿主体的认定。", rubric: ["欺诈可撤销 (+15分)", "区分普通个人与经营者 (+20分)"], answer: "可因欺诈撤销退款，是否三倍赔偿取决于卖方是否属经营者。" }
+            ]
+          }
+        ]
+      },
+
+      tcm: {
+        id: "tcm",
+        navLabel: "🌿 方剂填空",
+        title: "中医方剂歌诀填空",
+        features: { timerSeconds: 0, tts: false, hint: true, photoUpload: false, sympyVerified: false },
+        sections: [
+          {
+            id: "sec_tcm_1",
+            name: "一、配伍填空",
+            atomType: "blank",
+            count: 5,
+            pointsEach: 20,
+            sampleItems: [
+              { prompt: "【四君子汤】“四君子汤中和义，参苓（ ____ ）甘草比。”", blank_answer: "白术", hint: "益气健脾四味药。", answer: "白术（健脾燥湿为臣）。" },
+              { prompt: "【麻黄汤】“麻黄汤中用桂枝，杏仁（ ____ ）四般施。”", blank_answer: "甘草", hint: "调和诸药。", answer: "甘草（炙甘草）。" },
+              { prompt: "【四物汤】“四物地芍与（ ____ ），血家百病此方通。”", blank_answer: "归芎", hint: "当归、川芎两味合称。", answer: "归芎（熟地、白芍、当归、川芎）。" },
+              { prompt: "【六味地黄丸】“三补”为熟地、山茱萸与（ ____ ）。", blank_answer: "山药", hint: "补脾益肾的常见药食同源药材。", answer: "山药。" },
+              { prompt: "【银翘散】辛凉平剂，君药为金银花与（ ____ ）。", blank_answer: "连翘", hint: "方名即含这两味君药。", answer: "连翘。" }
+            ]
+          }
+        ]
+      }
+    };
+
+    const toolOrder = ["cet4", "calculus", "law", "tcm"];
+    const toolStore = {};
+    toolOrder.forEach((id) => {
+      const clone = JSON.parse(JSON.stringify(PRESET_TOOLS[id]));
+      materializeItemsFromSections(clone, 15);
+      toolStore[id] = clone;
+    });
+
+    function getCurrentBlueprint() {
+      return toolStore[activeToolId];
+    }
+
+    /* ========================================================================
+       五、通用自然语言组卷解析器（不写死任何考试名，任意拆解「N道XX题」）
+       ======================================================================== */
+    function inferAtomType(phrase) {
+      if (/判断|对错|是非/.test(phrase)) return "judge";
+      if (/选择|单选|多选/.test(phrase)) return "choice";
+      if (/填空|默写|配平|补全/.test(phrase)) return "blank";
+      if (/代码|编程|算法|sql|函数|写程序/i.test(phrase)) return "code";
+      if (/阅读|完形|听力材料|长文/.test(phrase)) return "reading";
+      if (/单词|词汇|闪卡|背诵|抽背|假名/.test(phrase)) return "flashcard";
+      if (/作文|翻译|计算|证明|简答|论述|案例|大题|分析|主观/.test(phrase)) return "essay";
+      return "flashcard";
+    }
+
+    function parseSectionsFromText(rawText) {
+      const cleaned = rawText.trim();
+      // 剥离标题前缀（如 "科目一：..."）
+      const colonIdx = cleaned.search(/[:：]/);
+      const bodyStr = colonIdx !== -1 ? cleaned.slice(colonIdx + 1) : cleaned;
+      const segments = bodyStr.split(/[,，、+＋和与;；\n]+/).map((s) => s.trim()).filter(Boolean);
+
+      const sections = [];
+      let timerSeconds = 0;
+
+      segments.forEach((seg, idx) => {
+        // 先单独识别时长指令（例如 "45分钟"），避免被当成题目大题
+        const tm = seg.match(/(\d+)\s*分钟/);
+        if (tm && !/[道个篇题张]/.test(seg)) {
+          const mins = Math.max(1, Math.min(300, parseInt(tm[1], 10)));
+          timerSeconds = mins * 60;
+          return;
+        }
+        if (tm) {
+          timerSeconds = Math.max(1, Math.min(300, parseInt(tm[1], 10))) * 60;
+        }
+
+        // 匹配任意「数字 + 可选量词 + 题型名称」
+        const qm = seg.match(/(\d+)\s*[道个篇题张]?\s*([^\d,，、+＋]+)/);
+        if (qm) {
+          const rawCount = parseInt(qm[1], 10);
+          let secName = qm[2].replace(/分钟|小时/g, "").trim();
+          if (!secName) secName = `第 ${sections.length + 1} 部分`;
+          const atomType = inferAtomType(secName);
+          const count = Math.max(1, Math.min(100, rawCount));
+          const defaultPts = atomType === "essay" || atomType === "code" ? 15 : atomType === "reading" ? 10 : 2;
+          sections.push({
+            id: `sec_${Date.now()}_${idx}`,
+            name: secName,
+            atomType,
+            count,
+            pointsEach: defaultPts
+          });
+        }
+      });
+
+      return { sections, timerSeconds };
+    }
+
+    function compileBlueprintFromText(rawText) {
+      const q = rawText.trim();
+      const colonIdx = q.search(/[:：]/);
+      const rawTitle = colonIdx !== -1 ? q.slice(0, colonIdx).trim() : q;
+      const parsed = parseSectionsFromText(q);
+
+      let sections = parsed.sections;
+      let timerSeconds = parsed.timerSeconds;
+      if (timerSeconds === 0 && /倒计时|限时|模考|考试/.test(q)) {
+        timerSeconds = 600;
+      }
+
+      if (sections.length === 0) {
+        const fallbackAtom = inferAtomType(q);
+        sections = [
+          {
+            id: `sec_${Date.now()}_0`,
+            name: `${ATOM_TYPES[fallbackAtom].label}练习`,
+            atomType: fallbackAtom,
+            count: 5,
+            pointsEach: 20
+          }
+        ];
+      }
+
+      const shortTitle = rawTitle.length > 14 ? rawTitle.slice(0, 14) + "…" : rawTitle || "自定义练习";
+      const bp = {
+        id: "custom_" + Date.now(),
+        navLabel: "✨ " + shortTitle,
+        title: shortTitle,
+        subtitle: "",
+        features: {
+          timerSeconds,
+          tts: /朗读|听写|发音|单词|英语|日语|假名/.test(q),
+          hint: true,
+          photoUpload: /拍照|手写|草稿|计算/.test(q),
+          sympyVerified: /高数|数学|微积分|积分|求导/.test(q)
+        },
+        sections
+      };
+      materializeItemsFromSections(bp, BATCH_SIZE);
+      return bp;
+    }
+
+    /* ========================================================================
+       六、Token 计数与简短 Toast
+       ======================================================================== */
+    function bumpLocal(toastMsg) {
+      localOpsCount += 1;
+      syncTokenUI(true);
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    function bumpAI(tokens, toastMsg) {
+      aiTokensTotal += tokens;
+      syncTokenUI(false);
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    function syncTokenUI(flashLocal) {
+      const pill = document.getElementById("token-pill");
+      pill.textContent = `Token ${aiTokensTotal.toLocaleString()}`;
+      document.getElementById("pop-local").textContent = `${localOpsCount} 次（0 token）`;
+      document.getElementById("pop-ai").textContent = `${aiTokensTotal.toLocaleString()} tokens`;
+      document.getElementById("pop-cost").textContent = `¥${((aiTokensTotal / 1000000) * 1.5).toFixed(4)}`;
+      if (flashLocal) {
+        pill.classList.remove("pulse");
+        void pill.offsetWidth;
+        pill.classList.add("pulse");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._tid);
+      showToast._tid = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    /* ========================================================================
+       七、整卷共用计时器（翻题与切答题卡绝不重置；每秒只改数字节点）
+       ======================================================================== */
+    function formatMMSS(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function stopTimerInterval() {
+      timerRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function initTimerForTool() {
+      stopTimerInterval();
+      inlineDurOpen = false;
+      timerRemaining = Number(getCurrentBlueprint().features.timerSeconds || 0);
+    }
+
+    function updateTimerDigitsOnly() {
+      const digitsEl = document.getElementById("timer-digits");
+      const expiredEl = document.getElementById("timer-expired-tag");
+      const toggleBtn = document.getElementById("btn-timer-toggle");
+      if (!digitsEl) return;
+      digitsEl.textContent = formatMMSS(timerRemaining);
+      const isZero = timerRemaining <= 0;
+      digitsEl.classList.toggle("expired", isZero);
+      if (expiredEl) expiredEl.classList.toggle("hidden", !isZero);
+      if (toggleBtn) toggleBtn.textContent = timerRunning ? "暂停" : "开始";
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimerInterval();
+      } else {
+        if (timerRemaining <= 0) {
+          timerRemaining = Number(getCurrentBlueprint().features.timerSeconds || 600);
+        }
+        timerRunning = true;
+        timerInterval = setInterval(() => {
+          if (timerRemaining > 0) {
+            timerRemaining -= 1;
+            updateTimerDigitsOnly();
+            if (timerRemaining === 0) {
+              stopTimerInterval();
+              updateTimerDigitsOnly();
+              showToast("时间到，交卷吧");
+            }
+          }
+        }, 1000);
+      }
+      updateTimerDigitsOnly();
+      bumpLocal();
+    }
+
+    function resetTimer() {
+      stopTimerInterval();
+      timerRemaining = Number(getCurrentBlueprint().features.timerSeconds || 600);
+      updateTimerDigitsOnly();
+      bumpLocal("已重置计时 · 0 token");
+    }
+
+    function setTimerMinutes(minutes) {
+      const bp = getCurrentBlueprint();
+      bp.features.timerSeconds = minutes * 60;
+      updateBlueprintSubtitle(bp);
+      stopTimerInterval();
+      timerRemaining = bp.features.timerSeconds;
+      inlineDurOpen = false;
+      renderPracticeAll();
+      bumpLocal(`时长已设为 ${minutes} 分钟`);
+    }
+
+    function buildDurationPanelContent(containerEl) {
+      containerEl.innerHTML = "";
+      const secs = Number(getCurrentBlueprint().features.timerSeconds || 0);
+      const currentMins = secs > 0 ? Math.round(secs / 60) : 10;
+
+      const chipsRow = document.createElement("div");
+      chipsRow.className = "row";
+      [15, 30, 60, 90, 120].forEach((m) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "dur-chip" + (currentMins === m ? " active" : "");
+        chip.textContent = `${m} 分钟`;
+        chip.addEventListener("click", () => setTimerMinutes(m));
+        chipsRow.appendChild(chip);
+      });
+      containerEl.appendChild(chipsRow);
+
+      const customRow = document.createElement("div");
+      customRow.className = "row";
+      const numInput = document.createElement("input");
+      numInput.type = "number";
+      numInput.min = "1";
+      numInput.max = "300";
+      numInput.step = "1";
+      numInput.value = String(currentMins);
+      numInput.className = "input";
+      numInput.style.width = "120px";
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = "btn btn-primary";
+      confirmBtn.textContent = "确定";
+
+      const errEl = document.createElement("div");
+      errEl.className = "err-text hidden";
+      errEl.textContent = "请输入 1–300 的整数";
+
+      confirmBtn.addEventListener("click", () => {
+        const raw = numInput.value.trim();
+        if (!/^\d+$/.test(raw)) {
+          errEl.classList.remove("hidden");
+          return;
+        }
+        const val = parseInt(raw, 10);
+        if (val < 1 || val > 300) {
+          errEl.classList.remove("hidden");
+          return;
+        }
+        errEl.classList.add("hidden");
+        setTimerMinutes(val);
+      });
+
+      customRow.appendChild(numInput);
+      customRow.appendChild(confirmBtn);
+      containerEl.appendChild(customRow);
+      containerEl.appendChild(errEl);
+    }
+
+    function renderDurationPanels() {
+      const hasTimer = getCurrentBlueprint().features.timerSeconds > 0;
+      const inlinePanel = document.getElementById("inline-dur-panel");
+      if (hasTimer && inlineDurOpen) {
+        inlinePanel.classList.remove("hidden");
+        buildDurationPanelContent(inlinePanel);
+      } else {
+        inlinePanel.classList.add("hidden");
+      }
+
+      const drawerSlot = document.getElementById("drawer-dur-slot");
+      if (hasTimer) {
+        drawerSlot.classList.remove("hidden");
+        buildDurationPanelContent(drawerSlot);
+      } else {
+        drawerSlot.classList.add("hidden");
+      }
+    }
+
+    function renderTimerBar() {
+      const hasTimer = getCurrentBlueprint().features.timerSeconds > 0;
+      const strip = document.getElementById("timer-strip");
+      strip.classList.toggle("hidden", !hasTimer);
+      if (hasTimer) {
+        updateTimerDigitsOnly();
+        renderDurationPanels();
+      }
+    }
+
+    /* ========================================================================
+       八、答题卡与通用 7 原子练习卡渲染器
+       ======================================================================== */
+    function getItemState(idx) {
+      const bp = getCurrentBlueprint();
+      if (!bp.itemStates[idx]) {
+        bp.itemStates[idx] = {
+          selectedIdx: null,
+          judgePicked: null,
+          blankResult: null,
+          codeText: null,
+          codeResult: null,
+          essayTexts: null,
+          photoGraded: false,
+          revealedFlip: false,
+          hintExpanded: false,
+          explainExpanded: true,
+          gradeStatus: null
+        };
+      }
+      return bp.itemStates[idx];
+    }
+
+    function renderAnswerSheet() {
+      const panel = document.getElementById("answer-sheet-panel");
+      if (!answerSheetOpen) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
+      panel.innerHTML = "";
+      const bp = getCurrentBlueprint();
+
+      let cursor = 0;
+      bp.sections.forEach((sec) => {
+        const grp = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "sheet-group-title";
+        title.textContent = `${sec.name}（${ATOM_TYPES[sec.atomType].label} · ${sec.count} 题）`;
+        grp.appendChild(title);
+
+        const grid = document.createElement("div");
+        grid.className = "sheet-grid";
+        for (let i = 0; i < sec.count; i++) {
+          const gIdx = cursor;
+          const item = bp.items[gIdx];
+          const st = bp.itemStates[gIdx];
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "sheet-cell";
+          if (gIdx === currentItemIndex) cell.classList.add("current");
+          else if (st && st.gradeStatus) cell.classList.add(st.gradeStatus);
+          else if (item && !item.loaded) cell.classList.add("unloaded");
+          cell.textContent = String(gIdx + 1);
+          cell.addEventListener("click", () => {
+            currentItemIndex = gIdx;
+            renderPracticeCard();
+            renderAnswerSheet();
+            bumpLocal();
+          });
+          grid.appendChild(cell);
+          cursor += 1;
+        }
+        grp.appendChild(grid);
+        panel.appendChild(grp);
+      });
+    }
+
+    function renderToolSidebar() {
+      const listEl = document.getElementById("tool-list");
+      listEl.innerHTML = "";
+      toolOrder.forEach((id) => {
+        const bp = toolStore[id];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tool-item" + (id === activeToolId ? " active" : "");
+        btn.textContent = bp.navLabel || bp.title;
+        btn.addEventListener("click", () => {
+          if (activeToolId === id) return;
+          activeToolId = id;
+          currentItemIndex = 0;
+          answerSheetOpen = false;
+          initTimerForTool();
+          renderPracticeAll();
+          bumpLocal();
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    function renderPracticeAll() {
+      renderToolSidebar();
+      renderTimerBar();
+      renderPracticeCard();
+      renderAnswerSheet();
+      syncDrawerSwitches();
+      syncJsonModal();
+    }
+
+    function loadBatchAt(startIdx) {
+      const bp = getCurrentBlueprint();
+      const batchStart = Math.floor(startIdx / BATCH_SIZE) * BATCH_SIZE;
+      const batchEnd = Math.min(bp.items.length, batchStart + BATCH_SIZE);
+      for (let i = batchStart; i < batchEnd; i++) {
+        const item = bp.items[i];
+        if (!item.loaded) {
+          const secStart = bp.items.findIndex((x) => x.sectionId === item.sectionId);
+          const content = buildSampleItemContent(item.sectionName, item.atomType, i - secStart, bp.title);
+          Object.assign(item, content, { loaded: true });
+        }
+      }
+      renderPracticeCard();
+      renderAnswerSheet();
+      syncJsonModal();
+      bumpAI(420, `已加载第 ${batchStart + 1}–${batchEnd} 题 · 420 tokens`);
+    }
+
+    function renderPracticeCard() {
+      const bp = getCurrentBlueprint();
+      const total = Math.max(1, bp.items.length);
+      if (currentItemIndex >= total) currentItemIndex = 0;
+      const item = bp.items[currentItemIndex];
+      const st = getItemState(currentItemIndex);
+
+      document.getElementById("card-title").textContent = bp.title;
+      document.getElementById("card-subtitle").textContent = bp.subtitle || "";
+      document.getElementById("btn-progress-sheet").textContent = `${currentItemIndex + 1} / ${total} ▾`;
+      document.getElementById("card-progress-bar").style.width = `${((currentItemIndex + 1) / total) * 100}%`;
+      document.getElementById("wrong-count-label").textContent = `错题本 ${wrongBookCount} 道`;
+
+      const fsrsRow = document.getElementById("fsrs-row");
+      const showFsrs = item && item.loaded && item.atomType === "flashcard";
+      fsrsRow.classList.toggle("hidden", !showFsrs);
+
+      const body = document.getElementById("dynamic-body");
+      body.innerHTML = "";
+      if (!item) return;
+
+      // 1. 当前大题与分值标签
+      const secRow = document.createElement("div");
+      secRow.className = "section-tag-row";
+      const badge = document.createElement("span");
+      badge.className = "section-badge";
+      badge.textContent = `${item.sectionName} · ${ATOM_TYPES[item.atomType].label} · ${item.points} 分`;
+      secRow.appendChild(badge);
+      body.appendChild(secRow);
+
+      // 2. 分批懒加载拦截（超过首批 10 题时，按需点一下才加载该批）
+      if (!item.loaded) {
+        const bStart = Math.floor(currentItemIndex / BATCH_SIZE) * BATCH_SIZE + 1;
+        const bEnd = Math.min(total, bStart + BATCH_SIZE - 1);
+        const box = document.createElement("div");
+        box.className = "unloaded-box";
+        const msg = document.createElement("div");
+        msg.textContent = `第 ${bStart}–${bEnd} 题尚未加载（按需加载，不浪费 Token）`;
+        const loadBtn = document.createElement("button");
+        loadBtn.type = "button";
+        loadBtn.className = "btn btn-primary";
+        loadBtn.textContent = "加载10题";
+        loadBtn.addEventListener("click", () => loadBatchAt(currentItemIndex));
+        box.appendChild(msg);
+        box.appendChild(loadBtn);
+        body.appendChild(box);
+        return;
+      }
+
+      // 3. 阅读短文（仅 reading 原子）
+      if (item.atomType === "reading" && item.passage) {
+        const pass = document.createElement("div");
+        pass.className = "passage-box";
+        pass.textContent = item.passage;
+        body.appendChild(pass);
+      }
+
+      // 4. 题干 + 可选朗读 + 可选数学式 + 可选提示
+      const pRow = document.createElement("div");
+      pRow.className = "prompt-row";
+      const pText = document.createElement("div");
+      pText.className = "prompt-text";
+      pText.textContent = item.prompt || "";
+      pRow.appendChild(pText);
+
+      if (bp.features.tts) {
+        const ttsBtn = document.createElement("button");
+        ttsBtn.type = "button";
+        ttsBtn.className = "icon-btn";
+        ttsBtn.textContent = "🔊";
+        ttsBtn.addEventListener("click", () => speakText(item.tts_text || item.prompt || ""));
+        pRow.appendChild(ttsBtn);
+      }
+      body.appendChild(pRow);
+
+      if (item.math) {
+        const mathEl = document.createElement("div");
+        mathEl.className = "math-block";
+        mathEl.textContent = item.math;
+        body.appendChild(mathEl);
+      }
+
+      if (bp.features.hint) {
+        const hBtn = document.createElement("button");
+        hBtn.type = "button";
+        hBtn.className = "hint-btn";
+        hBtn.textContent = st.hintExpanded ? "💡 收起提示" : "💡 提示";
+        hBtn.addEventListener("click", () => {
+          st.hintExpanded = !st.hintExpanded;
+          renderPracticeCard();
+          bumpLocal();
+        });
+        body.appendChild(hBtn);
+
+        if (st.hintExpanded) {
+          const hBody = document.createElement("div");
+          hBody.className = "hint-body";
+          hBody.textContent = item.hint || "先抓题干核心条件再作答。";
+          body.appendChild(hBody);
+        }
+      }
+
+      // 5. 按当前题的 atomType 渲染专属交互
+      const aType = item.atomType;
+
+      if (aType === "choice" || aType === "reading") {
+        const wrap = document.createElement("div");
+        wrap.style.display = "flex";
+        wrap.style.flexDirection = "column";
+        wrap.style.gap = "7px";
+        (item.options || []).forEach((opt, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          if (st.selectedIdx !== null) {
+            if (idx === item.correct_index) btn.classList.add("correct");
+            else if (idx === st.selectedIdx) btn.classList.add("wrong");
+          }
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            const wasWrong = st.gradeStatus === "wrong";
+            st.selectedIdx = idx;
+            const isOk = idx === item.correct_index;
+            st.gradeStatus = isOk ? "correct" : "wrong";
+            if (!isOk && !wasWrong) wrongBookCount += 1;
+            renderPracticeCard();
+            renderAnswerSheet();
+            bumpLocal(isOk ? "本地判分 · 0 token" : "已记入错题 · 0 token");
+          });
+          wrap.appendChild(btn);
+        });
+        if (st.selectedIdx !== null) {
+          const isOk = st.selectedIdx === item.correct_index;
+          wrap.appendChild(buildFeedbackCard(st, isOk ? "ok" : "err", isOk ? "✅ 回答正确" : "❌ 回答有误", item.answer || ""));
+        }
+        body.appendChild(wrap);
+      }
+
+      else if (aType === "judge") {
+        const grid = document.createElement("div");
+        grid.className = "judge-grid";
+        [
+          { val: true, text: "✓ 正确" },
+          { val: false, text: "✕ 错误" }
+        ].forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "judge-btn";
+          if (st.judgePicked !== null) {
+            if (opt.val === item.correct_judge) btn.classList.add("correct");
+            else if (opt.val === st.judgePicked) btn.classList.add("wrong");
+          }
+          btn.textContent = opt.text;
+          btn.addEventListener("click", () => {
+            const wasWrong = st.gradeStatus === "wrong";
+            st.judgePicked = opt.val;
+            const isOk = opt.val === item.correct_judge;
+            st.gradeStatus = isOk ? "correct" : "wrong";
+            if (!isOk && !wasWrong) wrongBookCount += 1;
+            renderPracticeCard();
+            renderAnswerSheet();
+            bumpLocal(isOk ? "本地判分 · 0 token" : "已记入错题 · 0 token");
+          });
+          grid.appendChild(btn);
+        });
+        body.appendChild(grid);
+        if (st.judgePicked !== null) {
+          const isOk = st.judgePicked === item.correct_judge;
+          body.appendChild(buildFeedbackCard(st, isOk ? "ok" : "err", isOk ? "✅ 判断正确" : "❌ 判断有误", item.answer || ""));
+        }
+      }
+
+      else if (aType === "blank") {
+        const row = document.createElement("div");
+        row.className = "row";
+        const inp = document.createElement("input");
+        inp.className = "input";
+        inp.style.flex = "1";
+        inp.placeholder = "输入答案";
+        if (st.blankResult && st.blankResult.inputVal) inp.value = st.blankResult.inputVal;
+
+        const subBtn = document.createElement("button");
+        subBtn.type = "button";
+        subBtn.className = "btn btn-primary";
+        subBtn.textContent = "核对";
+        subBtn.addEventListener("click", () => {
+          const val = inp.value.trim();
+          const expected = String(item.blank_answer || "").trim();
+          const ok = Boolean(val && (val === expected || expected.includes(val)));
+          const wasWrong = st.gradeStatus === "wrong";
+          st.blankResult = { ok, expected, inputVal: val };
+          st.gradeStatus = ok ? "correct" : "wrong";
+          if (!ok && !wasWrong) wrongBookCount += 1;
+          renderPracticeCard();
+          renderAnswerSheet();
+          bumpLocal(ok ? "本地判分 · 0 token" : "已记入错题 · 0 token");
+        });
+        row.appendChild(inp);
+        row.appendChild(subBtn);
+        body.appendChild(row);
+        if (st.blankResult) {
+          const head = st.blankResult.ok ? "✅ 正确" : `❌ 正解：${st.blankResult.expected}`;
+          body.appendChild(buildFeedbackCard(st, st.blankResult.ok ? "ok" : "err", head, item.answer || ""));
+        }
+      }
+
+      else if (aType === "code") {
+        const editor = document.createElement("textarea");
+        editor.className = "code-editor";
+        editor.value = st.codeText !== null ? st.codeText : (item.starter_code || "// write code here");
+        editor.addEventListener("input", () => {
+          st.codeText = editor.value;
+        });
+        body.appendChild(editor);
+
+        const runRow = document.createElement("div");
+        runRow.className = "row";
+        const runBtn = document.createElement("button");
+        runBtn.type = "button";
+        runBtn.className = "btn btn-primary";
+        runBtn.textContent = "▶ 试运行";
+        runBtn.addEventListener("click", () => {
+          const codeStr = editor.value.trim();
+          let passed = false;
+          let detail = "请补全有效实现代码。";
+          try {
+            // 本地轻量沙箱校验 solve([1, -2, 3]) === 4 或非空实现
+            const fn = new Function(`${codeStr}; return typeof solve === 'function' ? solve : null;`)();
+            if (fn) {
+              const r1 = fn([1, -2, 3]);
+              const r2 = fn([-5, 0]);
+              passed = r1 === 4 && r2 === 0;
+              detail = passed ? "用例 [1,-2,3]→4，[-5,0]→0 全部通过" : `期望输出 4，实际返回 ${r1}`;
+            } else {
+              passed = codeStr.length > 18;
+              detail = passed ? "语法格式有效（参考结构已匹配）" : "代码过短，请补充实现";
+            }
+          } catch (err) {
+            passed = false;
+            detail = "运行报错：" + err.message;
+          }
+          st.codeResult = { passed, detail };
+          st.gradeStatus = passed ? "correct" : "wrong";
+          renderPracticeCard();
+          renderAnswerSheet();
+          bumpLocal(passed ? "本地用例通过 · 0 token" : "用例未通过 · 0 token");
+        });
+        runRow.appendChild(runBtn);
+        body.appendChild(runRow);
+
+        if (st.codeResult) {
+          body.appendChild(
+            buildFeedbackCard(st, st.codeResult.passed ? "ok" : "err", st.codeResult.passed ? "✅ 试运行通过" : "❌ 用例未通过", st.codeResult.detail)
+          );
+        }
+        body.appendChild(buildRubricBox(item, st, bp.features.sympyVerified));
+      }
+
+      else if (aType === "flashcard") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-soft";
+        btn.style.alignSelf = "flex-start";
+        btn.textContent = st.revealedFlip ? "收起答案" : "显示答案";
+        btn.addEventListener("click", () => {
+          st.revealedFlip = !st.revealedFlip;
+          st.gradeStatus = "done";
+          renderPracticeCard();
+          renderAnswerSheet();
+          bumpLocal();
+        });
+        body.appendChild(btn);
+
+        if (st.revealedFlip) {
+          const ansBox = document.createElement("div");
+          ansBox.className = "feedback-card ok";
+          ansBox.style.whiteSpace = "pre-wrap";
+          ansBox.textContent = item.answer || "";
+          body.appendChild(ansBox);
+        }
+      }
+
+      else {
+        // essay：计算 / 证明 / 作文 / 翻译 / 三段论主观大题
+        const secs = item.sections || ["完整作答"];
+        if (!st.essayTexts) st.essayTexts = secs.map(() => "");
+        secs.forEach((secLabel, sIdx) => {
+          const box = document.createElement("div");
+          const lb = document.createElement("div");
+          lb.style.fontSize = "12px";
+          lb.style.fontWeight = "700";
+          lb.style.color = "var(--muted)";
+          lb.style.marginBottom = "4px";
+          lb.textContent = secLabel;
+          const ta = document.createElement("textarea");
+          ta.className = "textarea";
+          ta.rows = 2;
+          ta.placeholder = `填写${secLabel}…`;
+          ta.value = st.essayTexts[sIdx] || "";
+          ta.addEventListener("input", () => {
+            st.essayTexts[sIdx] = ta.value;
+            if (ta.value.trim()) st.gradeStatus = "done";
+          });
+          box.appendChild(lb);
+          box.appendChild(ta);
+          body.appendChild(box);
+        });
+
+        if (bp.features.photoUpload) {
+          const pBtn = document.createElement("button");
+          pBtn.type = "button";
+          pBtn.className = "btn btn-amber";
+          pBtn.style.alignSelf = "flex-start";
+          pBtn.textContent = "📸 拍照交卷";
+          pBtn.addEventListener("click", () => {
+            st.photoGraded = true;
+            st.gradeStatus = "done";
+            renderPracticeCard();
+            renderAnswerSheet();
+            bumpAI(620, "已批改步骤分 · 620 tokens");
+          });
+          body.appendChild(pBtn);
+
+          if (st.photoGraded) {
+            body.appendChild(
+              buildFeedbackCard(st, "warn", "📸 步骤分批改：85% 得分", "主思路完整准确，注意末尾关键边界条件与常数项。")
+            );
+          }
+        }
+        body.appendChild(buildRubricBox(item, st, bp.features.sympyVerified));
+      }
+    }
+
+    function buildRubricBox(item, st, sympyOn) {
+      const box = document.createElement("div");
+      box.className = "rubric-box";
+      const top = document.createElement("div");
+      top.className = "row";
+      top.style.justifyContent = "space-between";
+      const title = document.createElement("strong");
+      title.textContent = "采分点";
+      top.appendChild(title);
+      if (sympyOn) {
+        const sym = document.createElement("span");
+        sym.className = "sympy-badge";
+        sym.textContent = "✓ 已验算";
+        top.appendChild(sym);
+      }
+      box.appendChild(top);
+
+      const ul = document.createElement("ul");
+      ul.style.margin = "0";
+      ul.style.paddingLeft = "18px";
+      ul.style.color = "#475569";
+      (item.rubric || ["结构完整 (+50%)", "要点准确 (+50%)"]).forEach((r) => {
+        const li = document.createElement("li");
+        li.textContent = r;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+
+      if (item.answer) {
+        const ans = document.createElement("div");
+        ans.style.fontSize = "12.5px";
+        ans.style.color = "#065f46";
+        ans.textContent = "参考答案：" + item.answer;
+        box.appendChild(ans);
+      }
+
+      const wrongBtn = document.createElement("button");
+      wrongBtn.type = "button";
+      wrongBtn.className = "btn btn-rose";
+      wrongBtn.style.alignSelf = "flex-start";
+      wrongBtn.textContent = "加入错题本";
+      wrongBtn.addEventListener("click", () => {
+        if (st.gradeStatus !== "wrong") {
+          wrongBookCount += 1;
+          st.gradeStatus = "wrong";
+        }
+        renderPracticeCard();
+        renderAnswerSheet();
+        bumpLocal("已加入错题本 · 0 token");
+      });
+      box.appendChild(wrongBtn);
+      return box;
+    }
+
+    function buildFeedbackCard(st, tone, headline, detail) {
+      const card = document.createElement("div");
+      card.className = `feedback-card ${tone}`;
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.justifyContent = "space-between";
+      const strong = document.createElement("strong");
+      strong.textContent = headline;
+      row.appendChild(strong);
+
+      if (detail) {
+        const tog = document.createElement("button");
+        tog.type = "button";
+        tog.className = "explain-toggle";
+        tog.textContent = st.explainExpanded ? "收起解析" : "看解析";
+        tog.addEventListener("click", () => {
+          st.explainExpanded = !st.explainExpanded;
+          renderPracticeCard();
+        });
+        row.appendChild(tog);
+      }
+      card.appendChild(row);
+
+      if (detail && st.explainExpanded) {
+        const p = document.createElement("div");
+        p.style.whiteSpace = "pre-wrap";
+        p.textContent = detail;
+        card.appendChild(p);
+      }
+      return card;
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) {
+        showToast("当前环境不支持语音");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = /[a-zA-Z]/.test(text) ? "en-US" : "zh-CN";
+      window.speechSynthesis.speak(u);
+      bumpLocal("本地朗读 · 0 token");
+    }
+
+    /* ========================================================================
+       九、「📋 题量」组卷配方弹窗（任意增删改大题数量与分值）
+       ======================================================================== */
+    function openRecipeModal() {
+      recipeDraftSections = JSON.parse(JSON.stringify(getCurrentBlueprint().sections));
+      document.getElementById("recipe-quick-input").value = "";
+      document.getElementById("recipe-error").classList.add("hidden");
+      renderRecipeRows();
+      document.getElementById("recipe-modal").classList.remove("hidden");
+    }
+
+    function renderRecipeRows() {
+      const container = document.getElementById("recipe-rows");
+      container.innerHTML = "";
+
+      recipeDraftSections.forEach((sec, idx) => {
+        const row = document.createElement("div");
+        row.className = "recipe-row";
+
+        const nameInp = document.createElement("input");
+        nameInp.className = "input";
+        nameInp.value = sec.name;
+        nameInp.placeholder = "大题名称";
+        nameInp.addEventListener("input", () => { sec.name = nameInp.value; });
+
+        const typeSel = document.createElement("select");
+        typeSel.className = "select";
+        Object.entries(ATOM_TYPES).forEach(([k, meta]) => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = meta.label;
+          if (k === sec.atomType) opt.selected = true;
+          typeSel.appendChild(opt);
+        });
+        typeSel.addEventListener("change", () => { sec.atomType = typeSel.value; });
+
+        const cntInp = document.createElement("input");
+        cntInp.type = "number";
+        cntInp.min = "1";
+        cntInp.max = "100";
+        cntInp.className = "input";
+        cntInp.value = String(sec.count);
+        cntInp.addEventListener("input", () => {
+          sec.count = Number(cntInp.value);
+          updateRecipeSummary();
+        });
+
+        const ptsInp = document.createElement("input");
+        ptsInp.type = "number";
+        ptsInp.min = "1";
+        ptsInp.max = "50";
+        ptsInp.className = "input";
+        ptsInp.value = String(sec.pointsEach);
+        ptsInp.addEventListener("input", () => {
+          sec.pointsEach = Number(ptsInp.value);
+          updateRecipeSummary();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          if (recipeDraftSections.length <= 1) {
+            showToast("至少保留 1 个大题");
+            return;
+          }
+          recipeDraftSections.splice(idx, 1);
+          renderRecipeRows();
+        });
+
+        row.appendChild(nameInp);
+        row.appendChild(typeSel);
+        row.appendChild(cntInp);
+        row.appendChild(ptsInp);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+
+      updateRecipeSummary();
+    }
+
+    function updateRecipeSummary() {
+      const totalQ = recipeDraftSections.reduce((a, s) => a + (Number(s.count) || 0), 0);
+      const totalPts = recipeDraftSections.reduce((a, s) => a + (Number(s.count) || 0) * (Number(s.pointsEach) || 0), 0);
+      document.getElementById("recipe-summary").textContent = `共 ${totalQ} 题 · 满分 ${totalPts} 分`;
+    }
+
+    function applyRecipeChanges() {
+      const quickTxt = document.getElementById("recipe-quick-input").value.trim();
+      const errEl = document.getElementById("recipe-error");
+
+      if (quickTxt) {
+        const parsed = parseSectionsFromText(quickTxt);
+        if (parsed.sections.length === 0) {
+          errEl.textContent = "未识别到题量，请写如：5道选择，2道代码题";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        recipeDraftSections = parsed.sections;
+        if (parsed.timerSeconds > 0) {
+          getCurrentBlueprint().features.timerSeconds = parsed.timerSeconds;
+          timerRemaining = parsed.timerSeconds;
+        }
+      }
+
+      let totalQ = 0;
+      for (const s of recipeDraftSections) {
+        if (!s.name || !s.name.trim()) {
+          errEl.textContent = "大题名称不能为空";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (!Number.isInteger(s.count) || s.count < 1 || s.count > 100) {
+          errEl.textContent = "每类题量须为 1–100 的整数";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (!Number.isInteger(s.pointsEach) || s.pointsEach < 1 || s.pointsEach > 50) {
+          errEl.textContent = "单题分值须为 1–50 的整数";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        totalQ += s.count;
+      }
+      if (totalQ < 1 || totalQ > 200) {
+        errEl.textContent = "整卷总题量须控制在 1–200 题之间";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      errEl.classList.add("hidden");
+      const bp = getCurrentBlueprint();
+      bp.sections = recipeDraftSections.map((s) => ({
+        id: s.id || `sec_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+        name: s.name.trim(),
+        atomType: s.atomType,
+        count: s.count,
+        pointsEach: s.pointsEach
+      }));
+      materializeItemsFromSections(bp, BATCH_SIZE);
+      currentItemIndex = 0;
+      document.getElementById("recipe-modal").classList.add("hidden");
+      renderPracticeAll();
+      if (quickTxt) bumpAI(360, `已重组 ${totalQ} 题 · 360 tokens`);
+      else bumpLocal(`已更新 ${totalQ} 题 · 0 token`);
+    }
+
+    /* ========================================================================
+       十、「⚙ 调整」抽屉 & 「{ }」JSON 弹窗
+       ======================================================================== */
+    function syncDrawerSwitches() {
+      const f = getCurrentBlueprint().features;
+      document.getElementById("sw-timer").classList.toggle("on", f.timerSeconds > 0);
+      document.getElementById("sw-tts").classList.toggle("on", Boolean(f.tts));
+      document.getElementById("sw-hint").classList.toggle("on", Boolean(f.hint));
+      document.getElementById("sw-photo").classList.toggle("on", Boolean(f.photoUpload));
+      renderDurationPanels();
+    }
+
+    function toggleFeature(key) {
+      const bp = getCurrentBlueprint();
+      const f = bp.features;
+      if (key === "timer") {
+        if (f.timerSeconds > 0) {
+          f.timerSeconds = 0;
+          stopTimerInterval();
+        } else {
+          f.timerSeconds = 600;
+          timerRemaining = 600;
+        }
+        updateBlueprintSubtitle(bp);
+      } else if (key === "tts") {
+        f.tts = !f.tts;
+      } else if (key === "hint") {
+        f.hint = !f.hint;
+      } else if (key === "photo") {
+        f.photoUpload = !f.photoUpload;
+      }
+      renderPracticeAll();
+      bumpLocal("界面已更新 · 0 token");
+    }
+
+    function handleCustomMutate() {
+      const inp = document.getElementById("tweak-input");
+      const cmd = inp.value.trim();
+      if (!cmd) return;
+      const bp = getCurrentBlueprint();
+      const f = bp.features;
+
+      if (/去掉.*计时|不要.*倒计时|关.*计时/.test(cmd)) {
+        f.timerSeconds = 0;
+        stopTimerInterval();
+      } else {
+        const minMatch = cmd.match(/(\d+)\s*分钟/);
+        if (/倒计时|计时|限时/.test(cmd) || minMatch) {
+          const mins = minMatch ? Math.max(1, Math.min(300, parseInt(minMatch[1], 10))) : 5;
+          f.timerSeconds = mins * 60;
+          stopTimerInterval();
+          timerRemaining = f.timerSeconds;
+        }
+      }
+      if (/朗读|发音|听/.test(cmd)) f.tts = true;
+      if (/提示|法条|口诀/.test(cmd)) f.hint = true;
+      if (/拍照|手写/.test(cmd)) f.photoUpload = true;
+
+      updateBlueprintSubtitle(bp);
+      inp.value = "";
+      renderPracticeAll();
+      bumpAI(320, "已微调蓝图 · 320 tokens");
+    }
+
+    function syncJsonModal() {
+      const bp = getCurrentBlueprint();
+      const loadedCount = bp.items.filter((x) => x.loaded).length;
+      const compact = {
+        id: bp.id,
+        title: bp.title,
+        features: bp.features,
+        sections: bp.sections.map((s) => ({
+          name: s.name,
+          atomType: s.atomType,
+          count: s.count,
+          pointsEach: s.pointsEach
+        })),
+        total_slots: bp.items.length,
+        loaded_items: loadedCount
+      };
+      const str = JSON.stringify(compact, null, 2);
+      const kb = (new Blob([str]).size / 1024).toFixed(2);
+      document.getElementById("json-code").textContent = str;
+      document.getElementById("json-size-note").textContent = `这份配方决定了整个界面 · ${kb} KB`;
+    }
+
+    /* ========================================================================
+       十一、「教材」页：动态目录树与按需组卷
+       ======================================================================== */
+    const SYLLABUS_DATA = {
+      tongji: {
+        bookTitle: "同济第七版《高等数学》上册",
+        chapters: [
+          {
+            name: "第 1 章 函数与极限",
+            sections: [
+              { title: "1.4 无穷小与等价无穷小替换", status: "must", chars: 95 },
+              { title: "1.5 两个重要极限与泰勒展开", status: "must", chars: 110 },
+              { title: "1.9 一致连续性（选学）", status: "skip", chars: 85 }
+            ]
+          },
+          {
+            name: "第 3 章 微分中值定理与导数应用",
+            sections: [
+              { title: "3.1 罗尔定理与拉格朗日中值定理", status: "must", chars: 120 },
+              { title: "3.2 洛必达法则求未定式极限", status: "must", chars: 90 },
+              { title: "3.7 曲率（工程选学）", status: "know", chars: 80 }
+            ]
+          },
+          {
+            name: "第 4 章 不定积分",
+            sections: [
+              { title: "4.3 分部积分法", status: "must", chars: 105 },
+              { title: "4.4 有理函数积分", status: "know", chars: 95 }
+            ]
+          }
+        ]
+      },
+      photo_school: {
+        bookTitle: "《校本工程数学讲义》",
+        chapters: [
+          {
+            name: "第 1 讲 校考核心极限",
+            sections: [
+              { title: "1.1 常用 5 个麦克劳林展开式", status: "must", chars: 105 },
+              { title: "1.2 含参数极限反求系数", status: "must", chars: 95 }
+            ]
+          },
+          {
+            name: "第 2 讲 微分证明套路",
+            sections: [
+              { title: "2.1 构造辅助函数用罗尔定理", status: "must", chars: 115 },
+              { title: "2.2 阅读拓展（不考）", status: "skip", chars: 70 }
+            ]
+          }
+        ]
+      }
+    };
+
+    let currentSyllabus = JSON.parse(JSON.stringify(SYLLABUS_DATA.tongji));
+
+    function renderSyllabus() {
+      document.getElementById("syllabus-title").textContent = currentSyllabus.bookTitle;
+      const tree = document.getElementById("syllabus-tree");
+      tree.innerHTML = "";
+      let mustCount = 0;
+      let mustChars = 0;
+
+      currentSyllabus.chapters.forEach((ch) => {
+        const grp = document.createElement("div");
+        grp.className = "chapter-group";
+        const head = document.createElement("div");
+        head.className = "chapter-heading";
+        head.textContent = ch.name;
+        grp.appendChild(head);
+
+        ch.sections.forEach((sec) => {
+          if (sec.status === "must") {
+            mustCount += 1;
+            mustChars += sec.chars;
+          }
+          const row = document.createElement("div");
+          row.className = "sec-row" + (sec.status === "skip" ? " skip" : "");
+          const label = document.createElement("span");
+          label.textContent = sec.title;
+          row.appendChild(label);
+
+          const pill = document.createElement("button");
+          pill.type = "button";
+          const cls = sec.status === "must" ? "status-must" : sec.status === "know" ? "status-know" : "status-skip";
+          pill.className = `status-pill ${cls}`;
+          pill.textContent = sec.status === "must" ? "必考" : sec.status === "know" ? "了解" : "不考";
+          pill.addEventListener("click", () => {
+            const order = ["must", "know", "skip"];
+            sec.status = order[(order.indexOf(sec.status) + 1) % order.length];
+            renderSyllabus();
+            bumpLocal();
+          });
+          row.appendChild(pill);
+          grp.appendChild(row);
+        });
+        tree.appendChild(grp);
+      });
+
+      document.getElementById("syllabus-summary").textContent = `必考 ${mustCount} 节 · 约 ${mustChars} 字`;
+    }
+
+    function switchMainTab(tab) {
+      const isPractice = tab === "practice";
+      document.getElementById("view-practice").classList.toggle("hidden", !isPractice);
+      document.getElementById("view-syllabus").classList.toggle("hidden", isPractice);
+      document.getElementById("tab-practice").classList.toggle("active", isPractice);
+      document.getElementById("tab-syllabus").classList.toggle("active", !isPractice);
+    }
+
+    /* ========================================================================
+       十二、事件绑定与启动
+       ======================================================================== */
+    document.getElementById("tab-practice").addEventListener("click", () => switchMainTab("practice"));
+    document.getElementById("tab-syllabus").addEventListener("click", () => switchMainTab("syllabus"));
+
+    document.getElementById("token-pill").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("token-popover").classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      const pop = document.getElementById("token-popover");
+      if (!pop.classList.contains("hidden") && !e.target.closest(".token-wrap")) {
+        pop.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btn-toggle-create").addEventListener("click", () => {
+      document.getElementById("create-panel").classList.toggle("hidden");
+      document.getElementById("new-tool-input").focus();
+    });
+    document.getElementById("btn-cancel-create").addEventListener("click", () => {
+      document.getElementById("create-panel").classList.add("hidden");
+    });
+    document.getElementById("btn-do-create").addEventListener("click", () => {
+      const inp = document.getElementById("new-tool-input");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const bp = compileBlueprintFromText(txt);
+      toolStore[bp.id] = bp;
+      toolOrder.push(bp.id);
+      activeToolId = bp.id;
+      currentItemIndex = 0;
+      answerSheetOpen = false;
+      initTimerForTool();
+      inp.value = "";
+      document.getElementById("create-panel").classList.add("hidden");
+      renderPracticeAll();
+      bumpAI(1150, `已生成 ${bp.items.length} 题 · 1,150 tokens`);
+    });
+
+    document.getElementById("btn-progress-sheet").addEventListener("click", () => {
+      answerSheetOpen = !answerSheetOpen;
+      renderAnswerSheet();
+    });
+
+    document.getElementById("btn-timer-toggle").addEventListener("click", toggleTimer);
+    document.getElementById("btn-timer-reset").addEventListener("click", resetTimer);
+    document.getElementById("btn-timer-dur").addEventListener("click", () => {
+      inlineDurOpen = !inlineDurOpen;
+      renderDurationPanels();
+    });
+
+    document.getElementById("btn-prev").addEventListener("click", () => {
+      const len = getCurrentBlueprint().items.length;
+      currentItemIndex = (currentItemIndex - 1 + len) % len;
+      renderPracticeCard();
+      renderAnswerSheet();
+      bumpLocal();
+    });
+    document.getElementById("btn-next").addEventListener("click", () => {
+      const len = getCurrentBlueprint().items.length;
+      currentItemIndex = (currentItemIndex + 1) % len;
+      renderPracticeCard();
+      renderAnswerSheet();
+      bumpLocal();
+    });
+
+    [
+      { id: "fsrs-1", label: "今天重抽 · 0 token", status: "wrong" },
+      { id: "fsrs-2", label: "1天后复习 · 0 token", status: "done" },
+      { id: "fsrs-3", label: "4天后复习 · 0 token", status: "correct" },
+      { id: "fsrs-4", label: "9天后复习 · 0 token", status: "correct" }
+    ].forEach((f) => {
+      document.getElementById(f.id).addEventListener("click", () => {
+        const st = getItemState(currentItemIndex);
+        st.gradeStatus = f.status;
+        const len = getCurrentBlueprint().items.length;
+        currentItemIndex = (currentItemIndex + 1) % len;
+        renderPracticeCard();
+        renderAnswerSheet();
+        bumpLocal(f.label);
+      });
+    });
+
+    // 「📋 题量」组卷配方弹窗
+    document.getElementById("btn-open-recipe").addEventListener("click", openRecipeModal);
+    document.getElementById("btn-close-recipe").addEventListener("click", () => {
+      document.getElementById("recipe-modal").classList.add("hidden");
+    });
+    document.getElementById("recipe-modal").addEventListener("click", (e) => {
+      if (e.target.id === "recipe-modal") {
+        document.getElementById("recipe-modal").classList.add("hidden");
+      }
+    });
+    document.getElementById("btn-add-section").addEventListener("click", () => {
+      recipeDraftSections.push({
+        id: `sec_${Date.now()}`,
+        name: `第 ${recipeDraftSections.length + 1} 大题`,
+        atomType: "choice",
+        count: 5,
+        pointsEach: 5
+      });
+      renderRecipeRows();
+    });
+    document.getElementById("btn-apply-recipe").addEventListener("click", applyRecipeChanges);
+
+    // 「⚙ 调整」抽屉 & 「{ }」弹窗
+    document.getElementById("btn-open-drawer").addEventListener("click", () => {
+      syncDrawerSwitches();
+      document.getElementById("drawer-backdrop").classList.remove("hidden");
+    });
+    document.getElementById("btn-close-drawer").addEventListener("click", () => {
+      document.getElementById("drawer-backdrop").classList.add("hidden");
+    });
+    document.getElementById("drawer-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "drawer-backdrop") {
+        document.getElementById("drawer-backdrop").classList.add("hidden");
+      }
+    });
+    document.getElementById("sw-timer").addEventListener("click", () => toggleFeature("timer"));
+    document.getElementById("sw-tts").addEventListener("click", () => toggleFeature("tts"));
+    document.getElementById("sw-hint").addEventListener("click", () => toggleFeature("hint"));
+    document.getElementById("sw-photo").addEventListener("click", () => toggleFeature("photo"));
+    document.getElementById("btn-apply-tweak").addEventListener("click", handleCustomMutate);
+
+    document.getElementById("btn-open-json").addEventListener("click", () => {
+      syncJsonModal();
+      document.getElementById("json-modal").classList.remove("hidden");
+    });
+    document.getElementById("btn-close-json").addEventListener("click", () => {
+      document.getElementById("json-modal").classList.add("hidden");
+    });
+    document.getElementById("json-modal").addEventListener("click", (e) => {
+      if (e.target.id === "json-modal") {
+        document.getElementById("json-modal").classList.add("hidden");
+      }
+    });
+
+    // 教材页操作
+    document.getElementById("btn-gen-book").addEventListener("click", () => {
+      const name = document.getElementById("book-name-input").value.trim() || "同济第七版《高等数学》上册";
+      currentSyllabus = JSON.parse(JSON.stringify(SYLLABUS_DATA.tongji));
+      currentSyllabus.bookTitle = name;
+      renderSyllabus();
+      bumpAI(480, "已建目录 · 480 tokens");
+    });
+    document.getElementById("btn-scan-cat").addEventListener("click", () => {
+      currentSyllabus = JSON.parse(JSON.stringify(SYLLABUS_DATA.photo_school));
+      renderSyllabus();
+      bumpAI(780, "已识目录 · 780 tokens");
+    });
+    document.getElementById("btn-scan-key").addEventListener("click", () => {
+      currentSyllabus = JSON.parse(JSON.stringify(SYLLABUS_DATA.photo_school));
+      currentSyllabus.chapters[0].sections[0].title += "（重点）";
+      renderSyllabus();
+      bumpAI(520, "已标重点 · 520 tokens");
+    });
+    document.getElementById("btn-scan-hw").addEventListener("click", () => {
+      currentSyllabus.chapters[0].sections[1].title += "（典型题）";
+      renderSyllabus();
+      bumpAI(450, "已记题风 · 450 tokens");
+    });
+
+    document.getElementById("btn-launch-exam").addEventListener("click", () => {
+      const mustTitles = [];
+      currentSyllabus.chapters.forEach((ch) => {
+        ch.sections.forEach((s) => {
+          if (s.status === "must") mustTitles.push(s.title);
+        });
+      });
+      if (mustTitles.length === 0) {
+        showToast("至少保留 1 个必考小节");
+        return;
+      }
+      const examBp = JSON.parse(JSON.stringify(PRESET_TOOLS.calculus));
+      examBp.title = `必考 ${mustTitles.length} 节模拟卷`;
+      examBp.sections = [
+        { id: "syl_1", name: "一、必考单选", atomType: "choice", count: 4, pointsEach: 10 },
+        { id: "syl_2", name: "二、必考填空", atomType: "blank", count: 3, pointsEach: 10 },
+        { id: "syl_3", name: "三、必考大题", atomType: "essay", count: 2, pointsEach: 15 }
+      ];
+      materializeItemsFromSections(examBp, BATCH_SIZE);
+      toolStore.calculus = examBp;
+      activeToolId = "calculus";
+      currentItemIndex = 0;
+      answerSheetOpen = false;
+      initTimerForTool();
+      switchMainTab("practice");
+      renderPracticeAll();
+      bumpAI(920, "已生成模拟卷 · 920 tokens");
+    });
+
+    initTimerForTool();
+    renderPracticeAll();
+    renderSyllabus();
+    syncTokenUI(false);
+  </script>
+</body>
+</html>
