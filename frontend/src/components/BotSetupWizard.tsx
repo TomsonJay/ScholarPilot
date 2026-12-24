@@ -1,3 +1,4 @@
+import { PairControl, Receipt } from "../components/PairControl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -322,7 +323,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
       await onRefresh();
       if (start) {
         if (res.ok) {
-          onToast("ok", `${platform === "feishu" ? "飞书" : "钉钉"}长连接已拨通！现在去手机给机器人发句「你好」吧～`);
+          onToast("ok", `${platform === "feishu" ? "飞书" : "钉钉"}长连接已拨通！请在本机生成配对码。`);
         } else {
           onToast("err", res.runtime.last_error || "正在重连中，请检查 ID/Secret 与是否发布了应用版本");
         }
@@ -426,24 +427,24 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
     }
   > = {
     plan1: {
-      badge: "🥇 方案 1 · 0 元永久免费",
+      badge: "只收提醒",
       badgeCls: "bg-emerald-50 text-emerald-700",
       title: "QQ邮箱微信提醒（或 ntfy 弹窗）+ 手机桌面图标",
-      desc: "彻底告别付费实名！0 元、0 服务器、0 隧道，最适合自己快速跑通",
-      navTitles: ["开免费提醒", "测一响手机", "装桌面图标", "通关顺手投喂"],
+      desc: "用邮箱或 ntfy 接收消息，电脑需要保持在线。",
+      navTitles: ["开免费提醒", "测一响手机", "装桌面图标", "快捷导入"],
     },
     plan2: {
-      badge: "🥈 方案 2 · 2 分钟免隧道版",
+      badge: "用飞书或钉钉对话",
       badgeCls: "bg-sky-50 text-sky-700",
       title: `${platform === "feishu" ? "飞书" : "钉钉"}长连接双向机器人（真正免公网隧道！）`,
-      desc: "右上角可随时切换「飞书」或「钉钉」，全程只需要填 2 个框！",
+      desc: "先在平台创建应用并授权，连接后通过私聊确认身份。",
       navTitles: ["领养机器人", "只抄两个框", "开长连接开关", "一键拨通开聊"],
     },
     plan3: {
-      badge: "🟣 方案 3 · 微信内直接聊（满血版）",
+      badge: "在个人微信里对话",
       badgeCls: "bg-violet-50 text-violet-700",
       title: "微信公众号测试号（打破 5 秒超时 + 主动推送）",
-      desc: "不用企业微信、不用固定 IP 白名单，就在个人微信里聊天！",
+      desc: "高级选项。测试号需要公网回调，账号资格与推送权限需另行验证。",
       navTitles: ["开外网门牌号", "拿防超时钥匙", "填网址点提交", "微信里开聊"],
     },
   };
@@ -466,7 +467,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
               </button>
             </div>
             <div className="text-xs text-slate-500 truncate">
-              别怕英文黑话！选一个你最顺手的方式，跟着图片红框点 4 下就能通关
+              先选使用方式。可提前查看教程，完成验证后再启用。
             </div>
           </div>
         </div>
@@ -569,122 +570,18 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
       {/* ================= 首屏：3 选 1 场景决策卡片 ================= */}
       {!activePlan && (
         <>
+          <details className="p-3 bg-white rounded-xl text-sm"><summary className="cursor-pointer">管理企业微信与 Webhook 私聊配对</summary>
+            <p>企业微信</p><PairControl platform="wecom" refresh={onRefresh}/>
+            <p>Webhook 只接受带独立令牌的私聊事件。可通过重置令牌撤销。</p><PairControl platform="webhook" refresh={onRefresh}/>
+          </details>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* 方案 1 卡片 */}
-            <article
-              onClick={() => {
-                setActivePlan("plan1");
-                setStepIndex(0);
-              }}
-              className="rounded-2xl bg-white border-2 border-slate-200 hover:border-emerald-500 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:-translate-y-0.5 shadow-2xs"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700">
-                    🥇 推荐纯小白 · 0 元永久免费
-                  </span>
-                  <span className="text-xs font-bold text-emerald-600">
-                    {botConfig.email_push?.configured || botConfig.ntfy_push?.configured ? "✅ 免费提醒已就绪" : "难度 ★☆☆☆☆"}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">方案 1：微信免费收提醒 + 桌面图标</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">走微信自带「QQ邮箱提醒」或开源 ntfy，绝不花一分冤枉钱。</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-3 text-xs text-slate-700 leading-relaxed">
-                  <strong>💡 12 岁都能听懂：</strong>
-                  不用给第三方交实名费！用自己本来就有的 QQ 邮箱（开微信「QQ邮箱提醒」）或免注册的 ntfy 收早晚报；再把机器人图标贴到手机桌面，点开就能无限畅聊！
-                </div>
-                <ul className="text-xs text-slate-600 space-y-1">
-                  <li>✅ <strong>0 元永久免费</strong> · 0 实名费用 · 0 隧道</li>
-                  <li>✅ 聊天不限 5 秒超时，可直接点课表/日程卡片</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
-              >
-                进入 0 元通关向导 →
-              </button>
-            </article>
-
-            {/* 方案 2 卡片 */}
-            <article
-              onClick={() => {
-                setActivePlan("plan2");
-                setStepIndex(0);
-              }}
-              className="rounded-2xl bg-white border-2 border-slate-200 hover:border-sky-500 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:-translate-y-0.5 shadow-2xs"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-sky-50 text-sky-700">
-                    🥈 免隧道双向聊 · 2 分钟
-                  </span>
-                  <span className="text-xs font-bold text-sky-600">
-                    {feishuRt?.status === "running" || dingRt?.status === "running" ? "🟢 长连接在线中" : "难度 ★★☆☆☆"}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">方案 2：飞书 / 钉钉长连接机器人</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">在飞书或钉钉里跟机器人私聊发号施令，顺便收早晚报。</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-3 text-xs text-slate-700 leading-relaxed">
-                  <strong>💡 12 岁都能听懂：</strong>
-                  飞书/钉钉允许你的电脑<strong>主动打电话过去</strong>一直挂着不挂断！所以完全不用公网隧道，只需抄 2 串密码！
-                </div>
-                <ul className="text-xs text-slate-600 space-y-1">
-                  <li>✅ <strong>完全不需要</strong>外网隧道 &amp; 回调网址</li>
-                  <li>✅ 真 IM 双向私聊 + 主动推早晚报</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 cursor-pointer"
-              >
-                进入 2 分钟通关向导 →
-              </button>
-            </article>
-
-            {/* 方案 3 卡片 */}
-            <article
-              onClick={() => {
-                setActivePlan("plan3");
-                setStepIndex(0);
-              }}
-              className="rounded-2xl bg-white border-2 border-slate-200 hover:border-violet-500 p-5 flex flex-col justify-between gap-4 cursor-pointer transition hover:-translate-y-0.5 shadow-2xs"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-violet-50 text-violet-700">
-                    🥉 微信内直接聊 · 3 分钟
-                  </span>
-                  <span className="text-xs font-bold text-violet-600">
-                    {botConfig.wechat_mp?.async_ready && botConfig.wechat_mp?.last_openid
-                      ? "✅ 已绑定微信号"
-                      : "难度 ★★★☆☆"}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">方案 3：微信测试号（满血不超时版）</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">就在个人微信里打字聊天、顺手收早晚报。</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-3 text-xs text-slate-700 leading-relaxed">
-                  <strong>💡 12 岁都能听懂：</strong>
-                  微信官方给的“免费练习生测试号”，扫码就能领！填上顶部“两把钥匙”就能打破 5 秒超时魔咒，想多长都发得回来！
-                </div>
-                <ul className="text-xs text-slate-600 space-y-1">
-                  <li>✅ 不用注册企业微信，<strong>不用固定公网 IP</strong></li>
-                  <li>✅ 客服消息异步回复 + 模板消息主动推</li>
-                </ul>
-              </div>
-              <button
-                type="button"
-                className="w-full py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 cursor-pointer"
-              >
-                进入 3 分钟通关向导 →
-              </button>
-            </article>
+            {(["plan1","plan2","plan3"] as const).map(p=><button type="button" key={p}
+              onClick={()=>{setActivePlan(p);setStepIndex(0)}}
+              className="rounded-2xl bg-white p-5 border border-slate-200 text-left space-y-3 hover:border-sky-600 cursor-pointer">
+              <strong className="text-lg text-slate-900">{STEP_META[p].badge}</strong>
+              <p className="text-slate-600 text-sm">{STEP_META[p].desc}</p>
+              <p className="text-sm text-[#2364AC]">{p==="plan1" ? (botConfig.email_push?.is_enabled || botConfig.ntfy_push?.is_enabled ? "提醒已启用" : "设置提醒") : p==="plan2" && (feishuRt?.status==="running"||dingRt?.status==="running") ? "已连接，查看配对" : "查看接入步骤"} →</p>
+            </button>)}
           </div>
 
           {/* 极客折叠区：保留企业微信自建应用与通用 Webhook + 方案 4 归档说明 */}
@@ -950,7 +847,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                     <>
                       <h3 className="text-lg font-extrabold text-slate-900">用 QQ 邮箱 + 微信「QQ邮箱提醒」（0 元永久免费）</h3>
                       <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                        <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                        <div className="font-extrabold mb-1">💡 操作提示</div>
                         那些第三方推送网站开始收实名费了，咱们不花冤枉钱！腾讯微信里自带官方的<strong>「QQ邮箱提醒」</strong>功能——电脑用你自己的 QQ 邮箱给自己发信，微信秒弹窗！永久免费、不限条数、永不跑路！
                       </div>
                       <ol className="space-y-2 text-xs text-slate-700">
@@ -1015,7 +912,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                     <>
                       <h3 className="text-lg font-extrabold text-slate-900">用 ntfy（免注册 · 免实名 · 10 秒手机弹窗）</h3>
                       <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                        <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                        <div className="font-extrabold mb-1">💡 操作提示</div>
                         ntfy 是个开源免费的纯洁通知站：不用手机号、不用微信扫码、不用实名认证！你只需自己瞎编一个不容易撞车的“暗号频道名”，手机 App 订阅它，电脑一发手机就震动！
                       </div>
                       <ol className="space-y-2 text-xs text-slate-700">
@@ -1065,9 +962,10 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
 
               {activePlan === "plan1" && stepIndex === 1 && (
                 <>
+                  <Receipt channel={plan1Mode==="email"?botConfig.email_push:botConfig.ntfy_push} refresh={onRefresh}/>
                   <h3 className="text-lg font-extrabold text-slate-900">点一下「测试连通」，让手机响一声！</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     就像刚买来对讲机总要喊一句“喂喂听得到吗？”。点这个按钮会通过你刚才选的<strong>0 元免费通道</strong>真发一条打招呼消息，手机响了就说明百分百打通！
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
@@ -1081,7 +979,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                         }
                       >
                         {(plan1Mode === "email" ? botConfig.email_push?.last_test_ok : botConfig.ntfy_push?.last_test_ok)
-                          ? "✅ 上次测试已成功"
+                          ? "✅ 上次测试平台已接受"
                           : "等待点火"}
                       </span>
                     </div>
@@ -1136,7 +1034,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                 <>
                   <h3 className="text-lg font-extrabold text-slate-900">扫码，把机器人「贴」成手机桌面小图标</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     手机浏览器扫下面真码后点「添加到主屏幕」，桌面上就会多出机器人图标——点开直接聊天，<strong>没有 5 秒超时</strong>，还能直接点回执跳课表！
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1216,15 +1114,15 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
 
               {activePlan === "plan1" && stepIndex === 3 && (
                 <>
-                  <h3 className="text-lg font-extrabold text-slate-900">恭喜通关！再解锁「群通知秒变日程」</h3>
+                  <h3 className="text-lg font-extrabold text-slate-900">可选设置 · 从手机提交材料</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     以后在微信群看到长篇比赛通知或作业要求，不用自己抄日期！直接把链接/文本甩到下面的「任意门投喂口」，AI 自动提炼重点加进日程！
                   </div>
                   <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-center gap-3 text-xs text-emerald-900">
                     <Sparkles className="w-6 h-6 text-emerald-600 shrink-0" />
                     <div>
-                      <strong>方案 1 已全部就绪！</strong> 每日早 07:50 / 晚 21:30 简报会自动送往你的微信，聊天点手机桌面小图标就行。
+                      <Receipt channel={plan1Mode==="email"?botConfig.email_push:botConfig.ntfy_push} refresh={onRefresh}/>
                     </div>
                   </div>
                   <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-xs">
@@ -1260,7 +1158,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                     在{platform === "feishu" ? "飞书" : "钉钉"}免费领养一只私人机器人
                   </h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     个人免费建一个 1 人小团队（不用营业执照，30 秒搞定），点「创建企业自建应用」并开启「机器人」能力，你就拥有了一只专属私聊机器人！
                   </div>
                   <ol className="space-y-2 text-xs text-slate-700">
@@ -1295,7 +1193,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                 <>
                   <h3 className="text-lg font-extrabold text-slate-900">找到「身份证号」和「密码」，只抄这两个框！</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     后台左边菜单一堆英文词统统不用看！点开「凭证与基础信息」，把 ID 和 Secret 这两个框复制过来就行。
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
@@ -1362,7 +1260,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                 <>
                   <h3 className="text-lg font-extrabold text-slate-900">选「使用长连接」，千万别选请求网址！</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     「长连接」就是你家电脑自己主动打电话连上{platform === "feishu" ? "飞书" : "钉钉"}并一直挂着不挂断！所以彻底免公网 IP、免外网隧道！
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs text-slate-700">
@@ -1391,10 +1289,11 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
 
               {activePlan === "plan2" && stepIndex === 3 && (
                 <>
-                  <h3 className="text-lg font-extrabold text-slate-900">一键拨通长连接，打开手机直接聊！</h3>
+                  <PairControl key={platform} platform={platform} refresh={onRefresh}/>
+                  <h3 className="text-lg font-extrabold text-slate-900">连接应用并配对私聊身份</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
-                    点击下面按钮后，你的电脑会和{platform === "feishu" ? "飞书" : "钉钉"}建立一条加密专线。接通后去手机端给机器人发一句「你好」，系统还会顺手记住你，以后早晚报直接发过来！
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
+                    连接后生成配对码，向机器人私发。未确认身份的会话无法读取你的资料。
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-3 text-xs">
                     <div className="flex items-center justify-between">
@@ -1460,10 +1359,10 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                       {platform === "feishu"
                         ? botConfig.feishu?.last_chat_id
                           ? `✅ 已记住你的飞书会话（${botConfig.feishu.last_chat_id}）`
-                          : "⏳ 在手机飞书给机器人发 1 句消息后自动记住"
+                          : "⏳ 在手机飞书给机器人发 1 句消息后需配对"
                         : botConfig.dingtalk?.last_staff_id
                           ? `✅ 已记住你的钉钉账号（${botConfig.dingtalk.last_staff_id}）`
-                          : "⏳ 在手机钉钉给机器人发 1 句消息后自动记住"}
+                          : "⏳ 在手机钉钉给机器人发 1 句消息后需配对"}
                     </div>
                   </div>
                 </>
@@ -1474,7 +1373,7 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
                 <>
                   <h3 className="text-lg font-extrabold text-slate-900">就在这里一键开个「外网门牌号」</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
-                    <div className="font-extrabold mb-1">💡 用 12 岁都能听懂的话讲原理</div>
+                    <div className="font-extrabold mb-1">💡 操作提示</div>
                     微信服务器要把消息递到你家电脑，需要一个公网门牌号。不用切去别的页面，直接在这里点按钮，门牌号和暗号就会自动拼好！
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
@@ -1612,10 +1511,11 @@ export function BotSetupWizard({ botConfig, onRefresh, onToast }: Props) {
 
               {activePlan === "plan3" && stepIndex === 3 && (
                 <>
-                  <h3 className="text-lg font-extrabold text-slate-900">微信扫码关注，发一句「你好」就通关！</h3>
+                  <PairControl platform="wechat_mp" refresh={onRefresh}/>
+                  <h3 className="text-lg font-extrabold text-slate-900">关注测试号并完成配对</h3>
                   <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 leading-relaxed">
                     <div className="font-extrabold mb-1">💡 最后一步</div>
-                    用自己微信扫测试号网页下面的「测试号二维码」点关注，给它发一句「你好」！系统会自动记住你的微信，以后长回答和早晚报全都能送达！
+                    在微信关注测试号后，发送下方配对码。
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">

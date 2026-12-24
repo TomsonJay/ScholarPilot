@@ -187,7 +187,7 @@ def _ensure_auto_push_channel(
     channel_type: str,
     default_name: str,
 ) -> None:
-    """若该原生应用类型尚未建过主动推送通道，自动补充一条启用中的默认通道。"""
+    """若该原生应用类型尚未建过主动推送通道，自动补充一条等待确认的默认通道。"""
     exists = conn.execute(
         "SELECT id FROM push_channels WHERE channel_type = ? LIMIT 1",
         (channel_type,),
@@ -197,7 +197,7 @@ def _ensure_auto_push_channel(
         conn.execute(
             """
             INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
-            VALUES (?, ?, '{}', '["course","ddl","radar","digest"]', 1, ?, ?)
+            VALUES (?, ?, '{}', '["course","ddl","radar","digest"]', 0, ?, ?)
             """,
             (default_name, channel_type, ts, ts),
         )

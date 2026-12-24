@@ -3,7 +3,7 @@ ScholarPilot 阶段 3 升级：纯 Python 飞书 & 钉钉长连接双向机器�
 特点：
 1. 零额外第三方依赖：仅使用已安装的 httpx 与 websockets 实现完整协议；
 2. 零公网隧道 / 零固定 IP：由本地 ScholarPilot 主动向外建立 WSS 长连接，穿透校园网与家庭宽带；
-3. 自动记忆最近对话的 chat_id / open_id / staff_id，顺手打通早晚报与 DDL 主动推送；
+3. 仅允许完成本机配对的私聊接收个人提醒；
 4. 自动把底层英文协议报错翻译成 ELI12 人话提示，方便小白自助排查。
 """
 
@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import websockets
 
+from app.pairing import receive
 from app.bot_brain import handle_bot_message
 from app.database import db_session, now_iso
 from app.logger import get_logger
@@ -487,23 +488,8 @@ class FeishuStreamRunner:
         self._seen_ids.append(msg_id)
         self._last_message_at = now_iso()
 
-        # 记住最近交互的用户/会话 ID，让每日早晚报不需要手动查 chat_id 就能直接推
-        updates: dict[str, str] = {}
-        if chat_id:
-            updates["feishu_last_chat_id"] = chat_id
-        if open_id:
-            updates["feishu_last_open_id"] = open_id
-        _save_bot_runtime_settings(updates)
-
-        if msg_type != "text":
-            await send_feishu_reply_message(
-                self._app_id,
-                self._app_secret,
-                msg_id,
-                "我目前先支持阅读文字消息哦～ 直接发文字给我就能记日程、查课表或写笔记！",
-            )
+        if msg_type != "text" or message.get("chat_type") != "p2p":
             return
-
         try:
             content_obj = json.loads(message.get("content") or "{}")
         except json.JSONDecodeError:
@@ -512,6 +498,13 @@ class FeishuStreamRunner:
         # 清理群聊里常见的 @_user_1 占位符
         clean_text = re.sub(r"@_user_\d+\s*", "", raw_text).strip()
         if not clean_text:
+            return
+
+        reply = receive("feishu", open_id, True, clean_text, msg_id)
+        if reply is None:
+            return
+        if reply:
+            await send_feishu_reply_message(self._app_id, self._app_secret, msg_id, reply)
             return
 
         try:
@@ -726,16 +719,13 @@ class DingTalkStreamRunner:
         robot_code = str(data.get("robotCode") or self._client_id).strip()
         session_webhook = str(data.get("sessionWebhook") or "").strip()
 
-        # 自动记住最近交互的钉钉用户与机器人编号，供主动早晚报零配置推送
-        updates: dict[str, str] = {}
-        if staff_id:
-            updates["dingtalk_last_staff_id"] = staff_id
-        if robot_code:
-            updates["dingtalk_last_robot_code"] = robot_code
-        _save_bot_runtime_settings(updates)
-
         text_content = str((data.get("text") or {}).get("content") or "").strip()
-        if not text_content:
+        receipt = receive("dingtalk", staff_id, str(data.get("conversationType")) == "1", text_content, msg_id)
+        if receipt is None:
+            return
+        if receipt:
+            reply_text = receipt
+        elif not text_content:
             reply_text = "我目前先支持阅读文字消息哦～ 直接发文字给我就能记日程、查课表或写笔记！"
         else:
             try:

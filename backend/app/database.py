@@ -123,6 +123,12 @@ def _run_schema_migrations(conn: sqlite3.Connection) -> None:
         )
 
 
+    if 4 not in applied:
+        from app.pairing import migrate
+        migrate(conn)
+        conn.execute("INSERT INTO schema_migrations VALUES(4,'private_bindings',?)", (ts,))
+
+
 def init_db() -> None:
     """
     初始化全部核心数据表、开启 WAL 并发模式、执行版本化迁移并补齐默认应用配置项。

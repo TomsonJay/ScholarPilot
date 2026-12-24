@@ -191,7 +191,7 @@ async def send_wecom_app_message(
     base = (api_base or "https://qyapi.weixin.qq.com").strip().rstrip("/")
     url = f"{base}/cgi-bin/message/send"
     payload = {
-        "touser": (touser or "@all").strip(),
+        "touser": touser.strip(),
         "msgtype": "text",
         "agentid": int(agent_id.strip()),
         "text": {"content": content[:2048]},
@@ -347,6 +347,12 @@ async def send_to_channel(
                 smtp_host=str(config.get("smtp_host") or ""),
             )
 
+        if channel_type in {"wecom_app", "wechat_mp_app", "feishu_app", "dingtalk_app"}:
+            from app.pairing import require_owner
+            recipient = require_owner(channel_type.removesuffix("_app"))
+            # Only the application whose credentials were verified may contact the owner.
+            config = {}
+
         if channel_type == "wecom_app":
             # 若通道自身未单独填，自动回退读取设置里的全局企业微信应用参数
             with db_session() as conn:
@@ -354,7 +360,7 @@ async def send_to_channel(
             corp_id = config.get("corp_id") or settings.get("wecom_corp_id", "")
             agent_id = config.get("agent_id") or settings.get("wecom_agent_id", "")
             secret = config.get("corp_secret") or settings.get("wecom_corp_secret", "")
-            touser = config.get("touser") or settings.get("wecom_default_touser", "@all")
+            touser = recipient
             api_base = config.get("api_base") or settings.get("wecom_api_base", "https://qyapi.weixin.qq.com")
             await send_wecom_app_message(corp_id, agent_id, secret, touser, full_text, api_base)
             return True, ""
@@ -365,7 +371,7 @@ async def send_to_channel(
                 settings = get_app_settings_map(conn)
             app_id = (config.get("app_id") or settings.get("wechat_mp_app_id", "")).strip()
             app_secret = (config.get("app_secret") or settings.get("wechat_mp_app_secret", "")).strip()
-            openid = (config.get("openid") or settings.get("wechat_mp_last_openid", "")).strip()
+            openid = recipient
             template_id = (config.get("template_id") or settings.get("wechat_mp_template_id", "")).strip()
             if template_id:
                 await send_wechat_mp_template_message(app_id, app_secret, openid, template_id, title, content, link_url)
@@ -374,30 +380,27 @@ async def send_to_channel(
             return True, ""
 
         if channel_type == "feishu_app":
-            # 方案 2：飞书自建应用主动推送到最近对话的会话
+            # 方案 2：飞书自建应用主动推送到已确认的会话
             from app.stream_bots import send_feishu_app_message
 
             with db_session() as conn:
                 settings = get_app_settings_map(conn)
             app_id = (config.get("app_id") or settings.get("feishu_app_id", "")).strip()
             app_secret = (config.get("app_secret") or settings.get("feishu_app_secret", "")).strip()
-            chat_id = (config.get("receive_id") or settings.get("feishu_last_chat_id", "")).strip()
-            open_id = settings.get("feishu_last_open_id", "").strip()
-            target_id = chat_id or open_id
-            id_type = "chat_id" if chat_id else "open_id"
+            target_id, id_type = recipient, "open_id"
             await send_feishu_app_message(app_id, app_secret, target_id, full_text, receive_id_type=id_type)
             return True, ""
 
         if channel_type == "dingtalk_app":
-            # 方案 2：钉钉自建应用主动推送到最近对话的个人单聊
+            # 方案 2：钉钉自建应用主动推送到已确认的个人单聊
             from app.stream_bots import send_dingtalk_app_message
 
             with db_session() as conn:
                 settings = get_app_settings_map(conn)
             client_id = (config.get("client_id") or settings.get("dingtalk_client_id", "")).strip()
             client_secret = (config.get("client_secret") or settings.get("dingtalk_client_secret", "")).strip()
-            staff_id = (config.get("staff_id") or settings.get("dingtalk_last_staff_id", "")).strip()
-            robot_code = (config.get("robot_code") or settings.get("dingtalk_last_robot_code", "") or client_id).strip()
+            staff_id = recipient
+            robot_code = client_id
             await send_dingtalk_app_message(client_id, client_secret, staff_id, robot_code, full_text)
             return True, ""
 

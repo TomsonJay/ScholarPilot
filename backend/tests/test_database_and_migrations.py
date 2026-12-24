@@ -29,7 +29,7 @@ class TestDatabaseAndMigrations(unittest.TestCase):
 
         self.assertEqual(str(mode).lower(), "wal")
         self.assertGreaterEqual(int(timeout), 15000)
-        self.assertEqual(versions, [1, 2, 3])
+        self.assertEqual(versions, [1, 2, 3, 4])
         self.assertIsNotNone(fts_row)
 
     def test_concurrent_writes_and_usage_logging(self) -> None:

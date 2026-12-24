@@ -79,7 +79,7 @@ def create_push_channel(body: PushChannelCreate):
                 body.channel_type,
                 json.dumps(body.config or {}, ensure_ascii=False),
                 json.dumps(body.scenes or ["course", "ddl", "radar", "digest"], ensure_ascii=False),
-                int(body.is_enabled),
+                int(body.is_enabled and body.channel_type == "windows_toast"),
                 ts,
                 ts,
             ),
@@ -104,6 +104,8 @@ def update_push_channel(channel_id: int, body: PushChannelUpdate):
         if body.scenes is not None:
             fields.append("scenes_json = ?")
             values.append(json.dumps(body.scenes, ensure_ascii=False))
+        if body.is_enabled and row["channel_type"] != "windows_toast" and not row["confirmed_at"]:
+            raise HTTPException(409, "请先测试通道并在本机确认收到")
         if body.is_enabled is not None:
             fields.append("is_enabled = ?")
             values.append(int(body.is_enabled))
@@ -118,6 +120,8 @@ def update_push_channel(channel_id: int, body: PushChannelUpdate):
                 if k in _SENSITIVE_CHANNEL_KEYS and (not s or "••" in s or "****" in s):
                     continue
                 merged[k] = v
+            if old_cfg != merged:
+                fields.extend(["is_enabled=0", "confirmed_at=''", "last_test_ok=0","last_tested_at=''"])
             fields.append("config_json = ?")
             values.append(json.dumps(merged, ensure_ascii=False))
 
@@ -155,15 +159,16 @@ async def test_push_channel(channel_id: int):
             cfg = {}
         bot_name = get_app_settings_map(conn).get("bot_name", "AI 助手") or "AI 助手"
 
-    title = f"🔔 {bot_name}测试通知（ScholarPilot）"
-    content = f"恭喜！你的推送通道【{ch['name']}】已经成功连通，以后上课、DDL 和网站情报都会准时叫你～"
+    import secrets
+    title = "ScholarPilot 通道测试"
+    content = "本次测试编号 " + secrets.token_hex(4)
     ok, err_msg = await send_to_channel(ch["channel_type"], cfg, title, content)
 
     ts = now_iso()
     with db_session() as conn:
         conn.execute(
-            "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ?",
-            (ts, int(ok), err_msg[:300], ts, channel_id),
+            "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ? AND config_json=?",
+            (ts, int(ok), err_msg[:300], ts, channel_id, ch["config_json"]),
         )
         conn.execute(
             """

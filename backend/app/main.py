@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import pairing
 from app.auth import get_auth_state
 from app.config import DATA_DIR, FRONTEND_DIST_DIR
 from app.database import init_db
@@ -127,6 +128,7 @@ app.include_router(focus.router)
 app.include_router(scores.router)
 app.include_router(radar.router)
 app.include_router(bot.router)
+app.include_router(pairing.router)
 app.include_router(phase4.router)
 app.include_router(studio.router)
 
