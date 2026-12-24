@@ -20,6 +20,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
+from app.answer_rules import answer_known
 from app.config import EXPORTS_DIR
 from app.database import db_session, now_iso, record_daily_activity
 from app.doc_parser import DocParseError, extract_text_from_file
@@ -375,6 +376,7 @@ async def create_tool_from_import(
     raw_text: str = Form(""),
     exam_mode: str = Form("exam"),
     timer_minutes: int = Form(45),
+    allow_vision: bool = Form(False),
     file: UploadFile | None = File(default=None),
 ):
     """接收用户粘贴文本或上传真题文档/图片（.txt/.md/.docx/.pdf/.png/.jpg），解析生成独立模拟卷。"""
@@ -389,7 +391,13 @@ async def create_tool_from_import(
         except DocParseError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if parsed_doc.get("kind") == "image":
+            if not allow_vision:
+                raise HTTPException(status_code=400, detail="识图前请明确允许向所选模型发送图片。")
             images = parsed_doc.get("images") or []
+            if int(parsed_doc.get("page_count", 0)) > len(images):
+                raise HTTPException(status_code=400, detail="扫描卷未完整读取，请按页上传。")
+        elif int(parsed_doc.get("page_count", 0)) > 60 and file.filename.lower().endswith(".pdf"):
+            raise HTTPException(status_code=400, detail="PDF 超过 60 页，请拆分后再导入")
         doc_text = str(parsed_doc.get("text") or "").strip()
         if doc_text:
             combined_text = f"{combined_text}\n{doc_text}".strip()
@@ -440,6 +448,8 @@ async def export_tool_docx(
 
         detail = serialize_tool_detail(conn, row)
 
+    if any(not item["loaded"] for item in detail["items"]):
+        raise HTTPException(409, "仍有未加载题目，请补齐后再导出")
     docx_bytes, filename = build_exam_docx_bytes(detail, variant=variant)
     # 同步在 D 盘导出目录留档
     EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -646,6 +656,8 @@ def reset_studio_tool(tool_id: int):
 
 def _extract_correct_answer_text(item_row: sqlite3.Row, content: dict[str, Any]) -> str:
     """从题目结构中提取可读的正确答案字符串，供写入错题本。"""
+    if not answer_known(item_row["atom_type"], content):
+        return "待核对"
     options = content.get("options") or []
     atom = item_row["atom_type"]
     if atom in ("choice", "reading", "listening") and isinstance(options, list) and options:
@@ -688,6 +700,9 @@ def batch_send_wrongs_to_book(tool_id: int):
                 continue
 
             content = json.loads(ir["content_json"] or "{}")
+            if not answer_known(ir["atom_type"], content) or (tool["tool_key"].startswith("imp_") and not content.get("answer_status")):
+                skipped_count += 1
+                continue
             question = str(content.get("prompt") or content.get("passage_title") or ir["section_name"]).strip()
             exists = conn.execute(
                 "SELECT 1 FROM wrong_questions WHERE subject = ? AND question = ? LIMIT 1",
@@ -791,7 +806,7 @@ def send_studio_item_to_wrong_book(item_id: int):
     with db_session() as conn:
         row = conn.execute(
             """
-            SELECT i.*, t.title AS tool_title
+            SELECT i.*, t.title AS tool_title, t.tool_key
             FROM studio_items i
             JOIN studio_tools t ON t.id = i.tool_id
             WHERE i.id = ?
@@ -802,6 +817,8 @@ def send_studio_item_to_wrong_book(item_id: int):
             raise HTTPException(status_code=404, detail="找不到该题目")
 
         content = json.loads(row["content_json"] or "{}")
+        if not answer_known(row["atom_type"], content) or (row["tool_key"].startswith("imp_") and not content.get("answer_status")):
+            raise HTTPException(409, "答案待核对，暂不能加入错题本")
         question = str(content.get("prompt") or content.get("passage_title") or row["section_name"]).strip()
         options = content.get("options") or content.get("word_bank") or []
         correct_ans = _extract_correct_answer_text(row, content)

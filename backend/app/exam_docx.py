@@ -117,6 +117,9 @@ def _extract_short_answer(item: dict[str, Any]) -> str:
     """提取客观题简短标准答案，用于速查表和逐题答案头部。"""
     atom = item.get("atom_type")
     c = item.get("content") or {}
+    from app.answer_rules import answer_known
+    if not answer_known(atom, c):
+        return "待核对"
     if atom in ("choice", "reading", "listening"):
         idx = int(c.get("correct_index") or 0)
         return chr(65 + idx) if 0 <= idx < 26 else "A"
@@ -421,6 +424,8 @@ def _append_answers_body(doc: Document, tool_detail: dict[str, Any]) -> None:
             space_after=2,
         )
 
+        if short_ans == "待核对":
+            continue
         if atom == "cloze" and c.get("blanks"):
             for b in c["blanks"]:
                 _add_styled_p(

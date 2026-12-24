@@ -10,6 +10,7 @@ import re
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
+from app.config import note_path
 from app.ai_study import (
     diff_two_documents,
     digest_material_to_bundle,
@@ -153,7 +154,7 @@ def get_note_detail(note_id: int):
             raise HTTPException(status_code=404, detail="找不到该笔记")
         note = _serialize_note(row)
 
-    file_path = Path(note["file_path"])
+    file_path = note_path(note["file_path"])
     raw_md = file_path.read_text(encoding="utf-8") if file_path.is_file() else ""
     note["raw_markdown"] = raw_md
     note["content"] = _extract_markdown_body(raw_md)
@@ -187,7 +188,7 @@ def create_note(body: NoteCreateBody):
             """,
             (
                 body.title.strip(),
-                str(file_path),
+                file_path.name,
                 body.domain_mode,
                 json.dumps(body.tags, ensure_ascii=False),
                 body.summary.strip(),
@@ -225,7 +226,7 @@ def update_note(note_id: int, body: NoteUpdateBody):
         new_tags = body.tags if body.tags is not None else existing["tags"]
         new_summary = body.summary.strip() if body.summary is not None else (existing.get("summary") or "")
 
-        file_path = Path(existing["file_path"])
+        file_path = note_path(existing["file_path"])
         old_content = _extract_markdown_body(file_path.read_text(encoding="utf-8")) if file_path.is_file() else ""
         new_content = body.content.strip() if body.content is not None else old_content
 
@@ -270,7 +271,7 @@ def delete_note(note_id: int):
         row = conn.execute("SELECT file_path FROM notes WHERE id = ?", (note_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该笔记")
-        fp = Path(row["file_path"])
+        fp = note_path(row["file_path"])
         conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
         delete_search_doc(conn, "notes", note_id)
     if fp.is_file():
@@ -303,7 +304,7 @@ async def note_to_flashcards(note_id: int):
         if not row:
             raise HTTPException(status_code=404, detail="找不到该笔记")
         note = _serialize_note(row)
-        fp = Path(note["file_path"])
+        fp = note_path(note["file_path"])
         content = _extract_markdown_body(fp.read_text(encoding="utf-8")) if fp.is_file() else note.get("summary", "")
 
     # 释放数据库连接后再等待大模型回复，拿到结果后再短事务入库
@@ -355,7 +356,7 @@ async def note_to_quiz(note_id: int):
         if not row:
             raise HTTPException(status_code=404, detail="找不到该笔记")
         note = _serialize_note(row)
-        fp = Path(note["file_path"])
+        fp = note_path(note["file_path"])
         content = _extract_markdown_body(fp.read_text(encoding="utf-8")) if fp.is_file() else note.get("summary", "")
 
     try:
@@ -432,7 +433,7 @@ async def digest_uploaded_material(
             """,
             (
                 bundle["title"],
-                str(file_path),
+                file_path.name,
                 json.dumps(bundle["tags"], ensure_ascii=False),
                 bundle["summary"],
                 bundle["subject"],
@@ -478,7 +479,7 @@ async def digest_uploaded_material(
             "title": bundle["title"],
             "subject": bundle["subject"],
             "summary": bundle["summary"],
-            "file_path": str(file_path),
+            "file_path": file_path.name,
             "tags": bundle["tags"],
             "content": bundle["markdown_body"],
         },

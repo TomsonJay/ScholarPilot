@@ -184,3 +184,12 @@ def get_local_lan_ips() -> list[str]:
         pass
 
     return ips
+
+
+def note_path(value: str) -> Path:
+    """Resolve old absolute names and portable references only inside this profile."""
+    leaf = Path(value.replace("\\", "/")).name
+    target = (NOTES_DIR / leaf).resolve()
+    if not leaf or target.parent != NOTES_DIR.resolve() or target.suffix.lower() != ".md":
+        raise ValueError("无效笔记路径")
+    return target

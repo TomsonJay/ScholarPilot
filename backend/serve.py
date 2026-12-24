@@ -21,6 +21,8 @@ parser.add_argument("--lan", action="store_true")
 args = parser.parse_args()
 if args.port is not None:
     os.environ["SCHOLARPILOT_PORT"] = str(args.port)
+if args.lan:
+    os.environ["SCHOLARPILOT_LAN"] = "1"
 from app.config import DATA_DIR, FRONTEND_DIST_DIR, SERVER_PORT
 
 url = f"http://127.0.0.1:{SERVER_PORT}"
@@ -33,7 +35,8 @@ def owner():
     try:
         entry = json.loads(state.read_text("utf-8"))
         proc = psutil.Process(entry["pid"])
-        if (proc.create_time() == entry["created"] and str(HERE) in proc.cmdline()
+        if (proc.create_time() == entry["created"] and any((Path(proc.cwd()) / arg).resolve() == HERE
+                for arg in proc.cmdline() if arg.endswith("serve.py"))
                 and "run" in proc.cmdline() and proc.is_running()):
             return entry
     except (OSError, KeyError, TypeError, ValueError, psutil.Error):
@@ -61,7 +64,6 @@ async def run():
             config = get_app_settings_map(conn)
         if config.get("remote_auth_enabled") != "1" or not config.get("remote_password_hash"):
             sys.exit("先以本机模式启动，在设置中启用访问口令，再用 -Lan 启动。")
-        os.environ["SCHOLARPILOT_LAN"] = "1"
     else:
         os.environ.pop("SCHOLARPILOT_LAN", None)
     host = "0.0.0.0" if args.lan else "127.0.0.1"

@@ -453,7 +453,7 @@ async def restore_from_backup_zip(file: UploadFile = File(...)):
                     leaf = Path(old.replace(chr(92), "/")).name
                     if not leaf or leaf in {".", ".."} or f"notes/{leaf}" not in names:
                         raise HTTPException(status_code=400, detail="快照缺少笔记文件，已取消恢复")
-                    check_conn.execute("UPDATE notes SET file_path=? WHERE id=?", (str(NOTES_DIR / leaf), row_id))
+                    check_conn.execute("UPDATE notes SET file_path=? WHERE id=?", (leaf, row_id))
                 check_conn.commit()
             except sqlite3.DatabaseError as exc:
                 raise HTTPException(status_code=400, detail="备份包里的数据库文件无效或已损坏，已终止还原") from exc

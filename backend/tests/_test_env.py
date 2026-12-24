@@ -55,6 +55,7 @@ class IsolatedTestEnv:
 
         # 如果路由器或模块已经导入过旧路径引用，一并打补丁重定向
         for mod_name in (
+            "app.routers.studio",
             "app.routers.notes",
             "app.routers.inbox",
             "app.routers.phase4",

@@ -645,7 +645,10 @@ export function ExamReportModal({
           </button>
         </div>
 
-        {/* 醒目总分卡片 */}
+        {!!report.pending_count && <p className="text-sm p-3 bg-amber-50 rounded-xl">
+          已核对 {report.scored_count} 题，答对 {report.correct_count} 题。另有 {report.pending_count} 题待核，不计分。
+        </p>}
+        {report.full_score > 0 && (
         <div
           className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
             report.passed ? "bg-emerald-50/80 border-emerald-200" : "bg-rose-50/80 border-rose-200"
@@ -681,6 +684,7 @@ export function ExamReportModal({
           </div>
         </div>
 
+        )}
         {/* 统计 4 格 */}
         <div className="grid grid-cols-4 gap-2 text-center">
           {[
@@ -807,6 +811,7 @@ export function NewStudioToolModal({
     raw_text: string;
     exam_mode: "practice" | "exam";
     timer_minutes: number;
+    allow_vision?: boolean;
     file?: File | null;
   }) => Promise<void>;
   onImportPack: (file: File) => Promise<void>;
@@ -1286,7 +1291,10 @@ export function NewStudioToolModal({
                           });
                           setBpDraft(bp);
                         } else {
+                          const vision = !!impFile && /\.(jpe?g|png|webp)$/i.test(impFile.name);
+                          if (vision && !window.confirm("识图会将此图片发给已配置的识图模型，可能产生费用。仅本次允许？")) return;
                           await onImportExam({
+                            allow_vision: vision,
                             title: impTitle.trim() || "导入真题模拟卷",
                             raw_text: impText,
                             exam_mode: impMode,

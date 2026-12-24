@@ -277,7 +277,7 @@ async def _execute_bot_actions(
                     INSERT INTO notes (title, file_path, domain_mode, tags_json, summary, subject, created_at, updated_at)
                     VALUES (?, ?, 'general', ?, ?, ?, ?, ?)
                     """,
-                    (title, str(file_path), json.dumps([subject, context["bot_name"]], ensure_ascii=False), summary, subject, ts, ts),
+                    (title, file_path.name, json.dumps([subject, context["bot_name"]], ensure_ascii=False), summary, subject, ts, ts),
                 )
                 upsert_search_doc(
                     conn,

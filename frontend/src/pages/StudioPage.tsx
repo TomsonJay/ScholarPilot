@@ -382,7 +382,7 @@ export function StudioPage({ onDataChanged }: Props) {
         await api.saveStudioItemState(item.id, nextState, activityKind);
         if (activityKind) onDataChanged();
       } catch {
-        // 断网时先保留前端状态
+        notify("本次作答未保存，请检查连接后重新作答。");
       }
     },
     [onDataChanged]
@@ -451,7 +451,7 @@ export function StudioPage({ onDataChanged }: Props) {
         setCurrentIdx((idx) => (idx + 1) % activeTool.items.length);
         return;
       }
-      if (!currentItem || !currentItem.loaded) return;
+      if (!currentItem || !currentItem.loaded || currentItem.content.answer_status === "pending") return;
 
       if (e.key.toLowerCase() === "s" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -1263,6 +1263,14 @@ export function StudioPage({ onDataChanged }: Props) {
                           {busy ? "加载中..." : "加载本批 10 题"}
                         </button>
                       </div>
+                    ) : currentItem.content.answer_status === "pending" ? (
+                      <div className="space-y-3">
+                        <div className="rounded-xl bg-amber-50 text-amber-900 p-3">待核对 · {String(currentItem.content.review_reason || "答案无效")}，仅供自测，不判分。</div>
+                        <p className="text-lg whitespace-pre-wrap">{String(currentItem.content.prompt || "")}</p>
+                        {(currentItem.content.options as string[] || []).map((opt, i) => <p key={i}>{String.fromCharCode(65+i)}. {opt}</p>)}
+                        <textarea className="w-full p-3 border rounded-xl" placeholder="写下自己的答案"
+                          value={String(currentItem.user_state?.selfTest || "")} onChange={e=>patchItemState(currentItem,{selfTest:e.target.value})} />
+                      </div>
                     ) : currentItem.atom_type === "cloze" ? (
                       /* === 原子：选词填空（左右宽屏分屏） === */
                       <ClozeAtomView
@@ -2027,7 +2035,7 @@ export function StudioPage({ onDataChanged }: Props) {
                       上一题
                     </button>
                     {currentItem &&
-                      currentItem.loaded &&
+                      currentItem.loaded && currentItem.content.answer_status !== "pending" &&
                       currentItem.atom_type !== "essay" &&
                       currentItem.atom_type !== "code" &&
                       revealFeedback && (
