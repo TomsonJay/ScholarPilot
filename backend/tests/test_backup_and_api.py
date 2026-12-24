@@ -25,6 +25,11 @@ class TestBackupAndAPI(unittest.TestCase):
         from app.main import app
         self.assertEqual(TestClient(app).get("/api/dashboard").status_code, 401)
 
+    def test_local_proxy_cannot_pair_on_behalf_of_another_origin(self):
+        for headers in ({"Origin":"https://example.org"}, {"X-Forwarded-For":"192.168.1.3"}):
+            r=self.client.post("/api/bot/pair/feishu",headers=headers,json={"action":"start"})
+            self.assertEqual(r.status_code,401)
+
     def test_health_search_and_cors(self) -> None:
         r = self.client.get("/api/health", headers={"Origin": "http://localhost:5173"})
         self.assertEqual(r.status_code, 200)

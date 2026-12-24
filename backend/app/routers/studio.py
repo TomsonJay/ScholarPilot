@@ -230,6 +230,14 @@ def get_llm_usage():
     }
 
 
+def _legacy_only(conn, tool_id=None, item_id=None):
+    if item_id is not None:
+        row = conn.execute("SELECT tool_id FROM studio_items WHERE id=?", (item_id,)).fetchone()
+        tool_id = row[0] if row else None
+    if conn.execute("SELECT 1 FROM paper_versions WHERE tool_id=?", (tool_id,)).fetchone():
+        raise HTTPException(409, "已定稿，请从备卷页打开或重做")
+
+
 @router.get("/templates")
 def list_studio_templates():
     """获取内置全真模拟考蓝图模板列表。"""
@@ -242,7 +250,7 @@ def list_studio_tools():
     with db_session() as conn:
         seed_default_studio_data(conn)
         rows = conn.execute(
-            "SELECT * FROM studio_tools ORDER BY is_preset DESC, id ASC"
+            "SELECT * FROM studio_tools WHERE id NOT IN (SELECT tool_id FROM paper_versions) ORDER BY is_preset DESC, id ASC"
         ).fetchall()
         tools = [serialize_tool_summary(r) for r in rows]
     return {"tools": tools, "atom_types": ATOM_TYPES}
@@ -252,6 +260,7 @@ def list_studio_tools():
 def get_studio_tool_detail(tool_id: int):
     """获取单个学习工具的完整配方、全部题号槽位与用户作答存档。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -386,6 +395,19 @@ async def create_tool_from_import(
         raw_bytes = await file.read()
         if len(raw_bytes) > 15 * 1024 * 1024:
             raise HTTPException(status_code=400, detail="上传文件不能超过 15MB")
+        if file.filename.lower().endswith((".pdf",".docx")):
+            from app.study_bank import parse_material
+            from starlette.concurrency import run_in_threadpool
+            try:
+                parsed = await run_in_threadpool(parse_material,file.filename,raw_bytes,combined_text)
+            except Exception as exc:
+                raise HTTPException(400, "无法完整读取该文档，请检查文件或在本地备卷中预览") from exc
+            if parsed["issues"] or not parsed["items"]:
+                raise HTTPException(400, "文档有图片、缺页或未识别项，请从本地备卷入口逐项核对")
+            from app.studio.compiler import materialize_import
+            with db_session() as conn:
+                key=materialize_import(conn,(title or Path(file.filename).stem)[:40],parsed["items"],exam_mode,timer_minutes)
+                return serialize_tool_detail(conn,conn.execute("SELECT * FROM studio_tools WHERE id=?",(key,)).fetchone())
         try:
             parsed_doc = extract_text_from_file(file.filename, raw_bytes)
         except DocParseError as exc:
@@ -435,6 +457,10 @@ async def export_tool_docx(
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
 
+        if variant!="paper" and conn.execute(
+            "SELECT 1 FROM paper_versions WHERE tool_id=? AND kind='exam' AND state!='submitted'", (tool_id,)
+        ).fetchone():
+            raise HTTPException(409, "请在交卷后下载模考答案")
         # 若勾选自动补齐，最多连续补齐 2 批（20 题）未加载槽位，避免百题卷一次爆 Token
         if fill_all:
             for _ in range(2):
@@ -470,7 +496,11 @@ def export_studio_exam_pack(tool_id: int):
     """导出可分享的 .spexam.json 离线题库包。"""
     with db_session() as conn:
         try:
+            if conn.execute("SELECT 1 FROM paper_versions WHERE tool_id=? AND kind='exam' AND state!='submitted'",(tool_id,)).fetchone():
+                raise HTTPException(409, "试卷包包含答案，请在交卷后导出")
             pack = export_tool_exam_pack(conn, tool_id)
+            if any(not i["loaded"] for i in pack["items"]):
+                raise HTTPException(409, "试卷尚有空题，无法导出")
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -490,6 +520,7 @@ def export_studio_exam_pack(tool_id: int):
 def delete_studio_tool(tool_id: int):
     """删除一个自定义学习工具。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         cur = conn.execute("DELETE FROM studio_tools WHERE id = ?", (tool_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -500,6 +531,7 @@ def delete_studio_tool(tool_id: int):
 async def update_tool_recipe(tool_id: int, body: UpdateRecipeBody):
     """更新大题题量与题型配方（校验每大题 1–100、总题量 1–200）。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -536,6 +568,7 @@ async def update_tool_recipe(tool_id: int, body: UpdateRecipeBody):
 def update_tool_features(tool_id: int, body: UpdateFeaturesBody):
     """切换计时时长、考试模式、及格线或积木开关（纯本地配置更新，0 Token）。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -560,6 +593,7 @@ def mutate_tool_features(tool_id: int, body: MutateBody):
     """一句话调整当前工具的积木开关、考试模式与时长（保留全部做题进度）。"""
     cmd = body.instruction.strip()
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -610,6 +644,7 @@ def mutate_tool_features(tool_id: int, body: MutateBody):
 async def load_tool_batch(tool_id: int, body: LoadBatchBody):
     """按需懒加载指定题号所在的 10 题批次。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         res = await load_studio_batch(conn, tool_id, body.start_index)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
@@ -621,6 +656,7 @@ async def load_tool_batch(tool_id: int, body: LoadBatchBody):
 async def submit_studio_exam(tool_id: int, body: SubmitExamBody):
     """整卷交卷判分：统计总分、710折算分、及格线判定并生成成绩单。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         try:
             report = await evaluate_and_submit_exam(
                 conn,
@@ -638,6 +674,7 @@ async def submit_studio_exam(tool_id: int, body: SubmitExamBody):
 def reset_studio_tool(tool_id: int):
     """清空全卷作答状态与成绩单，0 Token 重新开始模拟考。"""
     with db_session() as conn:
+        _legacy_only(conn, tool_id=tool_id)
         row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
@@ -677,12 +714,20 @@ def _extract_correct_answer_text(item_row: sqlite3.Row, content: dict[str, Any])
 
 
 @router.post("/tools/{tool_id}/wrongs-to-book")
-def batch_send_wrongs_to_book(tool_id: int):
+def batch_send_wrongs_to_book(tool_id: int, attempt_id: int | None = None):
     """把本套试卷中所有错题一键批量收入 ScholarPilot 错题本（自动按题干去重）。"""
     with db_session() as conn:
         tool = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
         if not tool:
             raise HTTPException(status_code=404, detail="找不到该学习工具")
+
+        attempt = None
+        if attempt_id is not None:
+            saved = conn.execute("SELECT snapshot FROM exam_attempts WHERE id=? AND tool_id=? AND report IS NOT NULL",
+                                 (attempt_id,tool_id)).fetchone()
+            if not saved:
+                raise HTTPException(404,"作答记录不存在或未提交")
+            attempt = json.loads(saved["snapshot"])
 
         subject = str(tool["title"] or "综合")[:40]
         rows = conn.execute(
@@ -695,12 +740,12 @@ def batch_send_wrongs_to_book(tool_id: int):
         ts = now_iso()
 
         for ir in rows:
-            state = json.loads(ir["user_state_json"] or "{}")
+            state = attempt[str(ir["id"])] if attempt is not None else json.loads(ir["user_state_json"] or "{}")
             if state.get("gradeStatus") != "wrong":
                 continue
 
             content = json.loads(ir["content_json"] or "{}")
-            if not answer_known(ir["atom_type"], content) or (tool["tool_key"].startswith("imp_") and not content.get("answer_status")):
+            if not answer_known(ir["atom_type"], content) or (tool["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status")):
                 skipped_count += 1
                 continue
             question = str(content.get("prompt") or content.get("passage_title") or ir["section_name"]).strip()
@@ -714,15 +759,22 @@ def batch_send_wrongs_to_book(tool_id: int):
 
             options = content.get("options") or content.get("word_bank") or []
             correct_ans = _extract_correct_answer_text(ir, content)
+            user_answer = ""
+            if "selectedIdx" in state and state["selectedIdx"] in range(len(options)):
+                user_answer = str(options[state["selectedIdx"]])
+            elif state.get("selectedIndices"):
+                user_answer = "".join(chr(65+i) for i in state["selectedIndices"] if i in range(len(options)))
+            elif "judgePicked" in state:
+                user_answer = "正确" if state["judgePicked"] else "错误"
             explanation = str(content.get("answer") or content.get("hint") or "").strip()
 
             conn.execute(
                 """
                 INSERT INTO wrong_questions (
                     subject, question, options_json, correct_answer, user_answer, explanation, status, created_at
-                ) VALUES (?, ?, ?, ?, '', ?, 'todo', ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?)
                 """,
-                (subject, question, json.dumps(options, ensure_ascii=False), correct_ans, explanation, ts),
+                (subject, question, json.dumps(options, ensure_ascii=False), correct_ans, user_answer, explanation, ts),
             )
             added_count += 1
 
@@ -736,6 +788,7 @@ def batch_send_wrongs_to_book(tool_id: int):
 def save_studio_item_state(item_id: int, body: SaveItemStateBody):
     """保存单题作答与自评状态，并在首次完成时记录到今日学习打卡。"""
     with db_session() as conn:
+        _legacy_only(conn, item_id=item_id)
         row = conn.execute("SELECT * FROM studio_items WHERE id = ?", (item_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该题目")
@@ -756,6 +809,7 @@ def save_studio_item_state(item_id: int, body: SaveItemStateBody):
 async def grade_studio_item_photo(item_id: int, body: GradePhotoBody):
     """上传手写草稿照片，调识图大模型批改步骤分。"""
     with db_session() as conn:
+        _legacy_only(conn, item_id=item_id)
         row = conn.execute("SELECT * FROM studio_items WHERE id = ?", (item_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该题目")
@@ -779,6 +833,7 @@ async def grade_studio_item_photo(item_id: int, body: GradePhotoBody):
 async def grade_studio_item_text(item_id: int, body: GradeTextBody):
     """对主观文本题（四级作文/翻译/法考案例等）调大模型按采分点批改。"""
     with db_session() as conn:
+        _legacy_only(conn, item_id=item_id)
         row = conn.execute("SELECT * FROM studio_items WHERE id = ?", (item_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="找不到该题目")
@@ -804,6 +859,7 @@ async def grade_studio_item_text(item_id: int, body: GradeTextBody):
 def send_studio_item_to_wrong_book(item_id: int):
     """将万能画布里的错题直接写入 ScholarPilot 错题复盘本，并联动知识地图预警。"""
     with db_session() as conn:
+        _legacy_only(conn, item_id=item_id)
         row = conn.execute(
             """
             SELECT i.*, t.title AS tool_title, t.tool_key
@@ -817,7 +873,7 @@ def send_studio_item_to_wrong_book(item_id: int):
             raise HTTPException(status_code=404, detail="找不到该题目")
 
         content = json.loads(row["content_json"] or "{}")
-        if not answer_known(row["atom_type"], content) or (row["tool_key"].startswith("imp_") and not content.get("answer_status")):
+        if not answer_known(row["atom_type"], content) or (row["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status")):
             raise HTTPException(409, "答案待核对，暂不能加入错题本")
         question = str(content.get("prompt") or content.get("passage_title") or row["section_name"]).strip()
         options = content.get("options") or content.get("word_bank") or []

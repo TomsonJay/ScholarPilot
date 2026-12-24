@@ -306,6 +306,9 @@ def _append_paper_body(doc: Document, tool_detail: dict[str, Any]) -> None:
             else:
                 _add_styled_p(doc, f"{q_num}. {prompt}", size_pt=10.5, space_after=3)
 
+            if c.get("figure"):
+                from app.study_bank import check_figure
+                doc.add_picture(BytesIO(check_figure(c["figure"])),width=Cm(10))
             if c.get("math"):
                 _add_styled_p(
                     doc,

@@ -3,11 +3,11 @@ ScholarPilot 万能动态学习画布 2.0：客观 0-Token 秒判与 AI 主观�
 """
 
 import json
-from app.answer_rules import answer_known
 import re
 import sqlite3
 from typing import Any
 
+from app.answer_rules import answer_known
 from app.database import now_iso, record_daily_activity
 from app.llm_client import (
     LLMError,
@@ -310,7 +310,7 @@ async def evaluate_and_submit_exam(
             }
 
         content = json.loads(ir["content_json"] or "{}")
-        old_import = tool["tool_key"].startswith("imp_") and not content.get("answer_status")
+        old_import = tool["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status")
         if not ir["loaded"] or old_import or not answer_known(ir["atom_type"], content):
             pending_count += 1
             full_score -= pts

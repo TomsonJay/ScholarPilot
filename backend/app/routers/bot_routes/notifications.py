@@ -306,7 +306,7 @@ def export_full_backup(sanitize: bool = Query(default=False)):
     - 支持 ?sanitize=true 导出脱敏版分享包（自动清除所有 API Key、平台密钥与访问口令）；
     - 连同 data/notes/ 下的所有 Markdown 笔记打包成 ZIP 下载。
     """
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     tmp_db_snapshot = DATA_DIR / f"_backup_tmp_{stamp}.db"
     zip_buffer = io.BytesIO()
 

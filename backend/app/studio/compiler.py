@@ -361,7 +361,10 @@ async def compile_studio_tool_from_import(
         raise ValueError("导入的题目内容过短，请粘贴完整题目或上传清晰试卷文件。")
 
     # Text imports are always local. Image recognition requires explicit consent.
-    extracted = _parse_raw_import_fallback(body_text) if body_text else []
+    from app.answer_rules import extract_questions
+    extracted, issues = extract_questions(body_text) if body_text else ([],[])
+    if issues:
+        raise ValueError("；".join(issues[:3])+"。请到本地备卷中查看导入预览。")
     if has_images:
         if not has_active_profile(conn):
             raise ValueError("图片识别需要配置识图模型并确认发送。")
@@ -571,7 +574,7 @@ def serialize_tool_detail(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[st
     items = []
     for ir in item_rows:
         content = json.loads(ir["content_json"] or "{}")
-        if row["tool_key"].startswith("imp_") and not content.get("answer_status"):
+        if row["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status"):
             content.update(answer_status="pending", review_reason="历史答案未核验")
         if not answer_known(ir["atom_type"], content):
             content["answer_status"] = "pending"

@@ -183,7 +183,13 @@ def sanitize_sqlite_backup(db_file: Path) -> None:
         placeholders = ",".join("?" for _ in purge_keys)
         conn.execute(f"UPDATE app_settings SET value = '' WHERE key IN ({placeholders})", purge_keys)
         # 3. 清空推送渠道里的 Webhook/Token 密钥详情
-        conn.execute("UPDATE push_channels SET config_json = '{}'")
+        conn.execute("UPDATE push_channels SET config_json='{}',is_enabled=0,last_test_ok=0,last_tested_at='',last_error=''")
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='private_bindings'").fetchone():
+            conn.execute("DELETE FROM private_bindings")
+            conn.execute("DELETE FROM private_events")
+            conn.execute("UPDATE push_channels SET confirmed_at=''")
+        conn.execute("""UPDATE app_settings SET value='' WHERE key LIKE '%_last_%'
+                        OR key IN ('feishu_enabled','dingtalk_enabled','remote_auth_enabled')""")
         conn.commit()
         # 4. 重整数据库页空间，彻底抹除已删除页中的残留明文碎片
         conn.execute("VACUUM")
