@@ -601,7 +601,7 @@ export interface PushChannel {
   is_enabled: boolean;
   last_tested_at: string;
   last_test_ok: boolean;
-    confirmed_at?: string;
+  confirmed_at?: string;
   last_error: string;
   created_at: string;
   updated_at: string;

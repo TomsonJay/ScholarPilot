@@ -1,4 +1,5 @@
 import io
+import json
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -57,6 +58,44 @@ class StudyTest(unittest.TestCase):
         self.assertTrue(work_once())
         self.assertTrue(work_once())
         return self.get()["papers"]
+
+    def test_web_paper_lookup_survives_history_reload(self):
+        self.prepare()
+        with patch("app.bot_brain.has_active_profile", side_effect=AssertionError):
+            r = self.client.post("/api/bot/chat", json={"message": "我的备卷"})
+        self.assertEqual(r.status_code, 200)
+        lookup = r.json()
+        self.assertIn("运输层 · 章节练习", lookup["reply"])
+        self.assertIn("运输层 · 模拟卷", lookup["reply"])
+        history = self.client.get("/api/bot/messages").json()["messages"]
+        self.assertEqual([m["role"] for m in history], ["user", "assistant"])
+        self.assertEqual(history[0]["content"], "我的备卷")
+        self.assertEqual(history[1]["id"], lookup["message_id"])
+        self.assertEqual(history[1]["content"], lookup["reply"])
+        # A later model call must not include the local list of papers.
+        with (
+            patch("app.bot_brain.has_active_profile", return_value=True),
+            patch("app.bot_brain.select_candidate_profiles", return_value=[{}]),
+            patch("app.bot_brain.call_llm_with_fallback", return_value="你好") as model,
+        ):
+            self.client.post("/api/bot/chat", json={"message": "你好"})
+            self.assertNotIn("运输层", model.call_args.kwargs["user_prompt"])
+
+    def test_stream_paper_lookup_without_model(self):
+        body = {"message": "已备试卷", "session_id": "stream_test"}
+        with patch("app.bot_brain.has_active_profile") as check:
+            check.return_value = False
+            r = self.client.post("/api/bot/chat/stream", json=body)
+            check.assert_not_called()
+        frames = [f.splitlines() for f in r.text.split("\n\n") if f]
+        data = [(f[0][7:], json.loads(f[1][6:])) for f in frames]
+        self.assertEqual(data[-1][0], "done")
+        reply = "".join(d["text"] for event, d in data if event == "delta")
+        self.assertIn("暂无可练试卷", reply)
+        self.assertEqual(data[-1][1]["reply"], reply)
+        history = self.client.get("/api/bot/messages?session_id=stream_test").json()
+        self.assertEqual([m["content"] for m in history["messages"]], ["已备试卷", reply])
+        self.assertEqual(self.client.get("/api/bot/messages").json()["messages"], [])
 
     def test_40_item_truth_and_duplicate(self):
         p, out = self.ingest()

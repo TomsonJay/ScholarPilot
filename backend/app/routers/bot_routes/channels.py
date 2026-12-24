@@ -299,7 +299,7 @@ async def wizard_setup_pushplus(body: PushplusWizardBody):
 
 @router.post("/bot/wizard/email")
 async def wizard_setup_email(body: EmailWizardBody):
-    """方案 1（永久免费主力）：绑定 QQ/163 邮箱 SMTP，并可选立刻发送一条免费微信邮箱提醒测试。"""
+    """保存邮箱 SMTP 设置，按需发送测试提醒。"""
     email_addr = body.email.strip()
     raw_code = body.auth_code.strip()
     smtp_host = body.smtp_host.strip()
@@ -344,7 +344,7 @@ async def wizard_setup_email(body: EmailWizardBody):
                 INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
                 VALUES (?, 'email_smtp', ?, ?, 0, ?, ?)
                 """,
-                (f"{bot_name}微信邮箱提醒（永久免费）", cfg_json, scenes_json, ts, ts),
+                (f"{bot_name}邮箱提醒", cfg_json, scenes_json, ts, ts),
             )
             channel_id = int(cur.lastrowid)
 
@@ -364,7 +364,7 @@ async def wizard_setup_email(body: EmailWizardBody):
             conn.execute(
                 """
                 INSERT INTO notification_logs (dedup_key, scene, channel_id, channel_name, title, content, status, error_msg, created_at)
-                VALUES ('', 'test', ?, '免费邮箱向导测试', ?, ?, ?, ?, ?)
+                VALUES ('', 'test', ?, '邮箱向导测试', ?, ?, ?, ?, ?)
                 """,
                 (channel_id, title, content, "sent" if ok else "failed", err_msg[:300], now_iso()),
             )
@@ -406,7 +406,7 @@ async def wizard_setup_ntfy(body: NtfyWizardBody):
                 INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
                 VALUES (?, 'ntfy', ?, ?, 0, ?, ?)
                 """,
-                (f"{bot_name}手机弹窗（ntfy 免费）", cfg_json, scenes_json, ts, ts),
+                (f"{bot_name}手机弹窗（ntfy）", cfg_json, scenes_json, ts, ts),
             )
             channel_id = int(cur.lastrowid)
 

@@ -14,6 +14,20 @@ log = get_logger("preparation")
 LABELS = {"choice": "单选", "multi_choice": "多选", "judge": "判断"}
 
 
+def available_papers(db, limit=-1):
+    """List the same active and ready versions in the dashboard and local chat."""
+    rows = db.execute(
+        """SELECT p.*, t.title, count(i.id) AS total,
+                  sum(CASE WHEN i.user_state_json!='{}' THEN 1 ELSE 0 END) AS answered,
+                  MIN(CASE WHEN i.user_state_json='{}' THEN i.global_index+1 END) AS next
+           FROM paper_versions p JOIN studio_tools t ON p.tool_id=t.id
+           JOIN studio_items i ON i.tool_id=p.tool_id WHERE p.state IN ('active','ready')
+           GROUP BY p.tool_id ORDER BY p.state,t.updated_at DESC,p.tool_id LIMIT ?""",
+        (limit,),
+    )
+    return [dict(row) for row in rows]
+
+
 def enqueue(db, gid, kind, cycle=0):
     goal = db.execute("SELECT * FROM study_goals WHERE id=?", (gid,)).fetchone()
     if not goal or not goal["enabled"]:
