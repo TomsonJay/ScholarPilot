@@ -157,7 +157,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             </text>
             <rect x="62" y="258" width="200" height="32" rx="8" fill="#ecfdf5" stroke="#6ee7b7" />
             <text x="162" y="278" textAnchor="middle" fontSize="12" fontWeight="700" fill="#065f46">
-              ✓ 100% 永久免费开源
+              按服务商说明订阅
             </text>
 
             <rect x="338" y="54" width="268" height="282" rx="22" fill="#1e293b" />
@@ -241,7 +241,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
           </text>
           <rect x="414" y="222" width="184" height="86" rx="10" fill="#fffbeb" stroke="#fde68a" />
           <text x="426" y="244" fontSize="11.5" fontWeight="800" fill="#92400e">
-            🎉 0 元永久免费！
+            请确认邮件已送达
           </text>
           <text x="426" y="264" fontSize="11" fill="#78350f">
             腾讯官方通道，不收实名费、
@@ -258,7 +258,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
 
     if (stepIndex === 1) {
       return (
-        <SvgWindowShell title="ScholarPilot · 0 元免费通道点火测试">
+        <SvgWindowShell title="ScholarPilot · 提醒渠道测试">
           <rect x="26" y="58" width="276" height="270" rx="12" fill="#f8fafc" stroke="#cbd5e1" />
           <text x="46" y="88" fontSize="13.5" fontWeight="800" fill="#0f172a">
             💻 电脑端配置状态
@@ -299,10 +299,10 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             🔔 {botName}测试通知
           </text>
           <text x="416" y="156" fontSize="11" fill="#475569">
-            恭喜！0 元免费通道打通啦，
+            示例 · 收到测试编号后，
           </text>
           <text x="416" y="170" fontSize="11" fill="#475569">
-            上课和 DDL 都会准时叫你～
+            请回到电脑确认并启用提醒。
           </text>
           <rect x="406" y="192" width="182" height="46" rx="10" fill="#ecfdf5" stroke="#a7f3d0" />
           <text x="497" y="213" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#065f46">
@@ -313,7 +313,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
           </text>
 
           <SvgRedFocus x={42} y={180} w={244} h={50} num="1" labelText="① 点左侧保存并测试" />
-          <SvgRedFocus x={402} y={88} w={190} h={94} num="2" labelText="② 手机秒弹通知" />
+          <SvgRedFocus x={402} y={88} w={190} h={94} num="2" labelText="② 查收测试消息" />
         </SvgWindowShell>
       );
     }
@@ -387,7 +387,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
     }
 
     return (
-      <SvgWindowShell title="🎉 方案 1 通关闭环图（0 元永久免费）">
+      <SvgWindowShell title="提醒与手机网页访问示意">
         <rect x="28" y="66" width="176" height="236" rx="14" fill="#ecfdf5" stroke="#6ee7b7" strokeWidth="1.5" />
         <text x="116" y="102" textAnchor="middle" fontSize="24">
           🔔
@@ -406,7 +406,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
         </text>
         <rect x="48" y="232" width="136" height="34" rx="8" fill="#059669" />
         <text x="116" y="253" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">
-          ✓ {plan1Mode === "ntfy" ? "ntfy" : "QQ邮箱"} 0 元就绪
+          ✓ {plan1Mode === "ntfy" ? "ntfy" : "QQ邮箱"} 查收编号
         </text>
 
         <rect x="232" y="66" width="176" height="236" rx="14" fill="#eef2ff" stroke="#a5b4fc" strokeWidth="1.5" />
@@ -494,7 +494,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
             机器人
           </text>
           <text x="234" y="212" fontSize="11.5" fill="#475569">
-            允许在私聊/群里和你
+            配对后仅在私聊中
           </text>
           <text x="234" y="228" fontSize="11.5" fill="#475569">
             对话发指令
@@ -620,7 +620,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
     }
 
     return (
-      <SvgWindowShell title="ScholarPilot ↔ 手机双向对话打通">
+      <SvgWindowShell title="ScholarPilot ↔ 私聊配对示意">
         <rect x="26" y="64" width="232" height="252" rx="14" fill="#f8fafc" stroke="#cbd5e1" />
         <text x="142" y="96" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#0f172a">
           💻 D 盘 ScholarPilot
@@ -636,16 +636,16 @@ export function WizardIllustration(props: WizardIllustrationProps) {
         />
         <circle cx="68" cy="136" r="6" fill={wsRunning ? "#10b981" : "#f59e0b"} />
         <text x="82" y="140" fontSize="12.5" fontWeight="800" fill={wsRunning ? "#065f46" : "#92400e"}>
-          {wsRunning ? "长连接在线中 (已就绪)" : "点左侧按钮一键拨通"}
+          {wsRunning ? "已连接，请核对身份" : "点左侧按钮一键拨通"}
         </text>
         <text x="48" y="186" fontSize="11.5" fill="#475569">
-          • 数据 100% 留本地 D 盘
+          • 消息经平台传递
         </text>
         <text x="48" y="206" fontSize="11.5" fill="#475569">
           • 下次开机自动连线
         </text>
         <text x="48" y="226" fontSize="11.5" fill="#475569">
-          • 顺手开启早晚报主动推
+          • 按需选择提醒种类
         </text>
 
         <path d="M 268 178 L 368 178" stroke="#0284c7" strokeWidth="3.5" strokeDasharray="7 5" />
@@ -682,7 +682,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
           ☀️ 每日早报也会发到这里
         </text>
         <text x="408" y="280" fontSize="10.5" fill="#047857">
-          发完第一句消息自动记住你
+          私发配对码，再回本机确认
         </text>
       </SvgWindowShell>
     );
@@ -784,7 +784,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
           ✨ 填了这两行的两大超能力：
         </text>
         <text x="64" y="296" fontSize="11.5" fill="#78350f">
-          1. 彻底告别“正在思考中”兜底，长篇回答 100% 推回微信  2. 解锁微信模板消息推早晚报！
+          客服回复与模板消息需要各自验证权限。
         </text>
 
         <SvgRedFocus x={42} y={138} w={556} h={100} num="1" labelText="① 抄走这两行钥匙" />
@@ -853,7 +853,7 @@ export function WizardIllustration(props: WizardIllustrationProps) {
         微信号列表直接可见
       </text>
       <text x="135" y="278" textAnchor="middle" fontSize="11" fill="#64748b">
-        关注后发句「你好」即绑定
+        关注后发送配对码
       </text>
 
       <rect x="272" y="52" width="336" height="284" rx="22" fill="#1e293b" />

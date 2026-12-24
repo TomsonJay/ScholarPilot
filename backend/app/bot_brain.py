@@ -277,7 +277,7 @@ async def _execute_bot_actions(
                     INSERT INTO notes (title, file_path, domain_mode, tags_json, summary, subject, created_at, updated_at)
                     VALUES (?, ?, 'general', ?, ?, ?, ?, ?)
                     """,
-                    (title, str(file_path), json.dumps([subject, context["bot_name"]], ensure_ascii=False), summary, subject, ts, ts),
+                    (title, file_path.name, json.dumps([subject, context["bot_name"]], ensure_ascii=False), summary, subject, ts, ts),
                 )
                 upsert_search_doc(
                     conn,
@@ -582,6 +582,9 @@ async def _execute_bot_actions(
                 conn.commit()
                 tool_row = conn.execute("SELECT * FROM studio_tools WHERE id = ?", (tool_id,)).fetchone()
                 detail = serialize_tool_detail(conn, tool_row)
+                if any(not it.get("loaded") for it in detail["items"]):
+                    extra_notes.append("卷中尚有未加载的题目，请回原画布补齐后再导出。")
+                    continue
                 saved = save_exam_docx_pair(detail)
                 loaded_cnt = sum(1 for it in detail["items"] if it.get("loaded"))
                 extra_notes.append(
@@ -844,6 +847,12 @@ async def handle_bot_message(
     clean_text = (user_text or "").strip()
     if not clean_text and not has_image:
         raise ValueError("消息内容和图片不能同时为空")
+
+    if not has_image and clean_text in {"已备试卷","我的备卷"}:
+        from app.routers.preparation import overview
+        papers = overview()["papers"]
+        lines = [f"卷 {p['tool_id']} · {p['title']}（已答 {p['answered']}/{p['total']}）" for p in papers[:10]]
+        return {"reply": "\n".join(lines) or "暂无可练试卷，请在学习画布中启用本地备卷。", "actions":[]}
 
     db_user_text = f"[附图] {clean_text or '请帮我看看这张图'}" if has_image else clean_text
     effective_text = clean_text or "请仔细看这张图片，如果是题目请用大白话分步讲明白解法和易错点；如果是通知请帮我提取要点和截止日期。"

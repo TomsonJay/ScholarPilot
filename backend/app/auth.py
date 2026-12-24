@@ -69,6 +69,15 @@ def is_local_direct(request: Request) -> bool:
         if (request.headers.get(header_name) or "").strip():
             return False
 
+    origin = request.headers.get("origin")
+    if origin:
+        from urllib.parse import urlsplit
+        try:
+            if urlsplit(origin).hostname not in ("localhost", "127.0.0.1", "::1"):
+                return False
+        except ValueError:
+            return False
+
     # 3. 请求头 Host 也必须是本机回环域名或 IP
     hostname = _extract_host_name(request.headers.get("host", ""))
     return hostname in ("127.0.0.1", "localhost", "::1")
@@ -197,9 +206,9 @@ def get_auth_state(request: Request) -> dict:
     secret = settings.get("remote_session_secret", "")
     cookie_valid = verify_session_token(cookie_token, secret) if auth_enabled else False
 
-    # 本机直连默认免密；未开启密码锁时直接放行；外网或局域网其他设备需校验会话 Cookie
-    auth_required = auth_enabled and not is_local
-    authenticated = is_local or (not auth_enabled) or cookie_valid
+    # 本机直连默认免密；外网或局域网其他设备需启用密码锁并校验会话 Cookie
+    auth_required = not is_local
+    authenticated = is_local or cookie_valid
     return {
         "auth_enabled": auth_enabled,
         "auth_required": auth_required,

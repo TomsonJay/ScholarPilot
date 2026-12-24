@@ -7,6 +7,7 @@ import re
 import sqlite3
 from typing import Any
 
+from app.answer_rules import answer_known
 from app.database import now_iso, record_daily_activity
 from app.llm_client import (
     LLMError,
@@ -164,11 +165,14 @@ def _grade_objective_item(item_row: sqlite3.Row) -> tuple[float, int, str]:
     content = json.loads(item_row["content_json"] or "{}")
     state = json.loads(item_row["user_state_json"] or "{}")
 
+    if not answer_known(atom, content):
+        return (0.0, 0, "pending")
+
     if atom in ("choice", "reading", "listening"):
         picked = state.get("selectedIdx")
         if picked is None:
             return (0.0, max_pts, "unanswered")
-        ok = int(picked) == int(content.get("correct_index") or 0)
+        ok = int(picked) == int(content["correct_index"])
         return (float(max_pts) if ok else 0.0, max_pts, "correct" if ok else "wrong")
 
     if atom == "multi_choice":
@@ -282,6 +286,7 @@ async def evaluate_and_submit_exam(
 
     raw_score = 0.0
     full_score = 0
+    pending_count = 0
     answered_count = 0
     correct_count = 0
     wrong_count = 0
@@ -304,7 +309,13 @@ async def evaluate_and_submit_exam(
                 "full_points": pts,
             }
 
-        if not ir["loaded"]:
+        content = json.loads(ir["content_json"] or "{}")
+        old_import = tool["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status")
+        if not ir["loaded"] or old_import or not answer_known(ir["atom_type"], content):
+            pending_count += 1
+            full_score -= pts
+            sec_map[sec_id]["full_points"] -= pts
+            sec_map[sec_id]["total_count"] -= 1
             continue
 
         state = json.loads(ir["user_state_json"] or "{}")
@@ -361,7 +372,11 @@ async def evaluate_and_submit_exam(
     pass_score = int(features.get("passScore") or 0)
     if pass_score <= 0 and scale_max > 0:
         pass_score = round(scale_max * 0.6)
-    passed = scaled_score >= pass_score if pass_score > 0 else True
+    if not full_score:
+        scale_max = 0
+    if pending_count and not score_scale:
+        pass_score = round(full_score * 0.6)
+    passed = bool(full_score and scaled_score >= pass_score)
 
     report = {
         "submitted": True,
@@ -374,6 +389,8 @@ async def evaluate_and_submit_exam(
         "pass_score": pass_score,
         "passed": passed,
         "total_count": len(items),
+        "pending_count": pending_count,
+        "scored_count": len(items) - pending_count,
         "answered_count": answered_count,
         "correct_count": correct_count,
         "wrong_count": wrong_count,

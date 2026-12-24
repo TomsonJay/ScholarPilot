@@ -167,6 +167,9 @@ export function StudioPage({ onDataChanged }: Props) {
   const [blankInput, setBlankInput] = useState("");
   const [readingFontSize, setReadingFontSize] = useState<"sm" | "base" | "lg">("base");
   const [listeningPlaysMap, setListeningPlaysMap] = useState<Record<string, number>>({});
+  const writes = useRef(new Map<number,Promise<void>>());
+  const failedWrites = useRef(new Map<number,()=>Promise<void>>());
+  const [unsaved,setUnsaved] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const autoNextTimerRef = useRef<number | null>(null);
@@ -275,6 +278,10 @@ export function StudioPage({ onDataChanged }: Props) {
   const handleSubmitExam = useCallback(
     async (skipConfirm = false) => {
       if (!activeTool || busy) return;
+      if (writes.current.size || failedWrites.current.size) {
+        notify("请等作答保存成功后再交卷。");
+        return;
+      }
       const total = activeTool.items.length;
       if (!skipConfirm && answeredCount < total) {
         setConfirmSubmitOpen(true);
@@ -378,12 +385,22 @@ export function StudioPage({ onDataChanged }: Props) {
           : prev
       );
       setLocalOps((n) => n + 1);
-      try {
-        await api.saveStudioItemState(item.id, nextState, activityKind);
-        if (activityKind) onDataChanged();
-      } catch {
-        // 断网时先保留前端状态
-      }
+      // Keep each item's writes in order and retry only the latest failed snapshot.
+      const save = async () => {
+        try {
+          await api.saveStudioItemState(item.id, nextState, activityKind);
+          failedWrites.current.delete(item.id);
+          if (activityKind) onDataChanged();
+        } catch {
+          failedWrites.current.set(item.id,save);
+        } finally {
+          setUnsaved(failedWrites.current.size);
+        }
+      };
+      const pending = (writes.current.get(item.id) || Promise.resolve()).then(save);
+      writes.current.set(item.id,pending);
+      await pending;
+      if (writes.current.get(item.id)===pending) writes.current.delete(item.id);
     },
     [onDataChanged]
   );
@@ -451,7 +468,7 @@ export function StudioPage({ onDataChanged }: Props) {
         setCurrentIdx((idx) => (idx + 1) % activeTool.items.length);
         return;
       }
-      if (!currentItem || !currentItem.loaded) return;
+      if (!currentItem || !currentItem.loaded || currentItem.content.answer_status === "pending") return;
 
       if (e.key.toLowerCase() === "s" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -744,6 +761,9 @@ export function StudioPage({ onDataChanged }: Props) {
         </div>
       </div>
 
+      {unsaved>0 && <div role="alert" data-unsaved-study="true" className="rounded-xl p-3 bg-amber-50 text-amber-900">
+        {unsaved} 道题未保存。<button className="underline p-2" onClick={()=>{for(const save of failedWrites.current.values())void save()}}>重试保存</button>
+      </div>}
       {toast && (
         <div className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold w-fit mx-auto shadow-md">
           {toast}
@@ -876,7 +896,7 @@ export function StudioPage({ onDataChanged }: Props) {
                       <span className="truncate">{t.nav_label || t.title}</span>
                       {t.exam_state?.submitted && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">
-                          {t.exam_state.scaled_score}分
+                          {t.exam_state.full_score ? t.exam_state.scaled_score+"分":"待核对"}
                         </span>
                       )}
                     </button>
@@ -954,7 +974,7 @@ export function StudioPage({ onDataChanged }: Props) {
                             onClick={() => setReportOpen(true)}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold cursor-pointer"
                           >
-                            <Award className="w-3.5 h-3.5" /> 成绩单 ({activeTool.exam_state?.scaled_score}分)
+                            <Award className="w-3.5 h-3.5" /> 成绩单 ({activeTool.exam_state?.full_score ? activeTool.exam_state?.scaled_score+"分":"待核对"})
                           </button>
                           <button
                             type="button"
@@ -1262,6 +1282,14 @@ export function StudioPage({ onDataChanged }: Props) {
                         >
                           {busy ? "加载中..." : "加载本批 10 题"}
                         </button>
+                      </div>
+                    ) : currentItem.content.answer_status === "pending" ? (
+                      <div className="space-y-3">
+                        <div className="rounded-xl bg-amber-50 text-amber-900 p-3">待核对 · {String(currentItem.content.review_reason || "答案无效")}，仅供自测，不判分。</div>
+                        <p className="text-lg whitespace-pre-wrap">{String(currentItem.content.prompt || "")}</p>
+                        {(currentItem.content.options as string[] || []).map((opt, i) => <p key={i}>{String.fromCharCode(65+i)}. {opt}</p>)}
+                        <textarea className="w-full p-3 border rounded-xl" placeholder="写下自己的答案"
+                          value={String(currentItem.user_state?.selfTest || "")} onChange={e=>patchItemState(currentItem,{selfTest:e.target.value})} />
                       </div>
                     ) : currentItem.atom_type === "cloze" ? (
                       /* === 原子：选词填空（左右宽屏分屏） === */
@@ -2027,7 +2055,7 @@ export function StudioPage({ onDataChanged }: Props) {
                       上一题
                     </button>
                     {currentItem &&
-                      currentItem.loaded &&
+                      currentItem.loaded && currentItem.content.answer_status !== "pending" &&
                       currentItem.atom_type !== "essay" &&
                       currentItem.atom_type !== "code" &&
                       revealFeedback && (

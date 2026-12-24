@@ -122,12 +122,31 @@ def _run_schema_migrations(conn: sqlite3.Connection) -> None:
             (ts,),
         )
 
+    if 4 not in applied:
+        from app.pairing import migrate
+        migrate(conn)
+        conn.execute("INSERT INTO schema_migrations VALUES(4,'private_bindings',?)", (ts,))
+
+    if 5 not in applied:
+        from app.study_bank import migrate
+        migrate(conn)
+        conn.execute("INSERT INTO schema_migrations VALUES(5,'study_bank',?)", (ts,))
+
 
 def init_db() -> None:
     """
     初始化全部核心数据表、开启 WAL 并发模式、执行版本化迁移并补齐默认应用配置项。
     使用 CREATE TABLE IF NOT EXISTS，重复调用安全幂等。
     """
+    # Upgrade the original profile only after creating a restorable DB + notes copy.
+    if DB_PATH.is_file() and DB_PATH.stat().st_size:
+        with db_session() as probe:
+            has_table = probe.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").fetchone()
+            needs_upgrade = not has_table or not probe.execute("SELECT 1 FROM schema_migrations WHERE version=5").fetchone()
+        if needs_upgrade:
+            from app.routers.phase4 import create_local_snapshot
+            create_local_snapshot(prefix="pre_upgrade", max_keep=3)
+
     with db_session() as conn:
         # 开启 WAL 日志模式与 NORMAL 同步，允许后台读写与前台请求真正并发
         try:

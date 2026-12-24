@@ -65,7 +65,7 @@ import type {
 } from "./types";
 
 /** 通用 fetch 封装：解析响应并在状态码非 2xx 时抛出带 detail 的中文异常 */
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
+export async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(url, {
     credentials: "same-origin",
     headers: {
@@ -96,7 +96,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 /** 文件上传专用 fetch 封装：不要手动设置 Content-Type，让浏览器自动带 multipart boundary */
-async function requestFormData<T>(url: string, formData: FormData): Promise<T> {
+export async function requestFormData<T>(url: string, formData: FormData): Promise<T> {
   const resp = await fetch(url, { method: "POST", credentials: "same-origin", body: formData });
   if (!resp.ok) {
     if (resp.status === 401 && typeof window !== "undefined") {
@@ -1122,11 +1122,13 @@ export const api = {
     raw_text: string;
     exam_mode: "practice" | "exam";
     timer_minutes: number;
+    allow_vision?: boolean;
     file?: File | null;
   }) => {
     // 使用 FormData 同时支持纯文本粘贴和真题文件上传
     const fd = new FormData();
     fd.append("title", payload.title);
+    fd.append("allow_vision", String(!!payload.allow_vision));
     fd.append("raw_text", payload.raw_text);
     fd.append("exam_mode", payload.exam_mode);
     fd.append("timer_minutes", String(payload.timer_minutes));
@@ -1178,9 +1180,9 @@ export const api = {
       method: "POST",
     }),
 
-  batchStudioWrongsToBook: (toolId: number) =>
+  batchStudioWrongsToBook: (toolId: number, attemptId?:number) =>
     request<{ ok: boolean; added_count: number; skipped_count: number }>(
-      `/api/studio/tools/${toolId}/wrongs-to-book`,
+      `/api/studio/tools/${toolId}/wrongs-to-book` + (attemptId ? "?attempt_id="+attemptId : ""),
       { method: "POST" }
     ),
 

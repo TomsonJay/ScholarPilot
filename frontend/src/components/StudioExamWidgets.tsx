@@ -645,7 +645,10 @@ export function ExamReportModal({
           </button>
         </div>
 
-        {/* 醒目总分卡片 */}
+        {!!report.pending_count && <p className="text-sm p-3 bg-amber-50 rounded-xl">
+          已核对 {report.scored_count} 题，答对 {report.correct_count} 题。另有 {report.pending_count} 题待核，不计分。
+        </p>}
+        {report.full_score > 0 && (
         <div
           className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
             report.passed ? "bg-emerald-50/80 border-emerald-200" : "bg-rose-50/80 border-rose-200"
@@ -681,6 +684,7 @@ export function ExamReportModal({
           </div>
         </div>
 
+        )}
         {/* 统计 4 格 */}
         <div className="grid grid-cols-4 gap-2 text-center">
           {[
@@ -699,7 +703,7 @@ export function ExamReportModal({
         {/* 各大题得分条形图 */}
         <div className="space-y-2">
           <div className="text-xs font-bold text-slate-700">各大题得分明细</div>
-          {report.section_stats.map((sec) => {
+          {report.section_stats.filter(sec=>sec.full_points>0).map((sec) => {
             const pct = sec.full_points > 0 ? Math.min(100, Math.round((sec.earned_points / sec.full_points) * 100)) : 0;
             return (
               <div key={sec.section_id} className="space-y-1 text-xs">
@@ -731,7 +735,7 @@ export function ExamReportModal({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !report.full_score}
             onClick={onSyncScore}
             className="py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold cursor-pointer disabled:opacity-45"
           >
@@ -807,6 +811,7 @@ export function NewStudioToolModal({
     raw_text: string;
     exam_mode: "practice" | "exam";
     timer_minutes: number;
+    allow_vision?: boolean;
     file?: File | null;
   }) => Promise<void>;
   onImportPack: (file: File) => Promise<void>;
@@ -1279,6 +1284,7 @@ export function NewStudioToolModal({
                       setErrMsg("");
                       try {
                         if (sampleMode === "clone") {
+                          if (!window.confirm("仿卷分析可能把样卷文字或图片发送给已配置的模型并产生费用。是否继续？")) return;
                           const bp = await onAnalyzeSample({
                             title: impTitle.trim() || "上传样卷",
                             raw_text: impText,
@@ -1286,7 +1292,10 @@ export function NewStudioToolModal({
                           });
                           setBpDraft(bp);
                         } else {
+                          const vision = !!impFile && /\.(jpe?g|png|webp)$/i.test(impFile.name);
+                          if (vision && !window.confirm("识图会将此图片发给已配置的识图模型，可能产生费用。仅本次允许？")) return;
                           await onImportExam({
+                            allow_vision: vision,
                             title: impTitle.trim() || "导入真题模拟卷",
                             raw_text: impText,
                             exam_mode: impMode,

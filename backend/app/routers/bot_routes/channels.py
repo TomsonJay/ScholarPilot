@@ -12,6 +12,7 @@ from xml.sax.saxutils import escape as xml_escape
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 
+from app.pairing import receive, owner
 from app.bot_brain import handle_bot_message
 from app.database import db_session, now_iso
 from app.notifier import (
@@ -119,19 +120,13 @@ async def wecom_receive_message(
     from_user = msg.get("FromUserName", "").strip()
     if msg_type == "text" and from_user:
         content = msg.get("Content", "").strip()
-        if content:
+        receipt = receive("wecom", from_user, not msg.get("ChatId"), content, msg.get("MsgId"))
+        if receipt:
+            background_tasks.add_task(send_wecom_app_message, settings["wecom_corp_id"], settings["wecom_agent_id"],
+                                      settings["wecom_corp_secret"], from_user, receipt,
+                                      settings.get("wecom_api_base", "https://qyapi.weixin.qq.com"))
+        elif receipt == "" and content:
             background_tasks.add_task(_process_wecom_and_reply, from_user, content, settings)
-    elif msg_type == "event" and msg.get("Event") == "enter_agent" and from_user:
-        bot_name = settings.get("bot_name", "AI 助手") or "AI 助手"
-        background_tasks.add_task(
-            send_wecom_app_message,
-            settings.get("wecom_corp_id", ""),
-            settings.get("wecom_agent_id", ""),
-            settings.get("wecom_corp_secret", ""),
-            from_user,
-            f"嗨！我是{bot_name}～ 直接发消息给我，就能帮你记日程、存笔记、查课表、盯网站或看行情哦！",
-            settings.get("wecom_api_base", "https://qyapi.weixin.qq.com"),
-        )
     return PlainTextResponse("success")
 
 
@@ -205,16 +200,13 @@ async def wechat_mp_receive_message(
     event_name = msg.get("Event", "").strip()
     bot_name = settings.get("bot_name", "AI 助手") or "AI 助手"
 
-    if from_user:
-        with db_session() as conn:
-            _save_settings(conn, {"wechat_mp_last_openid": from_user})
-
-    if msg_type == "event" and event_name == "subscribe":
-        reply_text = f"🎉 欢迎关注！我是你的学业小助手「{bot_name}」，已经成功绑定你的微信号啦～ 直接发文字给我，就能记日程、查课表、写笔记！"
-    elif msg_type != "text":
-        reply_text = f"我是{bot_name}～ 目前支持接收文字消息，直接发文字给我就能聊天或记录日程哦！"
+    content = msg.get("Content", "").strip()
+    receipt = receive("wechat_mp", from_user, msg_type == "text", content, msg.get("MsgId"))
+    if receipt is None:
+        return PlainTextResponse("success")
+    if receipt:
+        reply_text = receipt
     else:
-        content = msg.get("Content", "").strip()
         app_id = settings.get("wechat_mp_app_id", "").strip()
         app_secret = settings.get("wechat_mp_app_secret", "").strip()
 
@@ -261,14 +253,14 @@ async def wizard_setup_pushplus(body: PushplusWizardBody):
         if existing:
             channel_id = int(existing["id"])
             conn.execute(
-                "UPDATE push_channels SET config_json = ?, is_enabled = 1, updated_at = ? WHERE id = ?",
+                "UPDATE push_channels SET config_json = ?, is_enabled = 0, confirmed_at='', last_test_ok=0, last_tested_at='', updated_at = ? WHERE id = ?",
                 (cfg_json, ts, channel_id),
             )
         else:
             cur = conn.execute(
                 """
                 INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
-                VALUES (?, 'pushplus', ?, ?, 1, ?, ?)
+                VALUES (?, 'pushplus', ?, ?, 0, ?, ?)
                 """,
                 (f"{bot_name}微信提醒（PushPlus）", cfg_json, scenes_json, ts, ts),
             )
@@ -277,15 +269,15 @@ async def wizard_setup_pushplus(body: PushplusWizardBody):
     test_ok = None
     test_error = ""
     if body.test_now:
-        title = f"🔔 {bot_name}已成功连上你的微信！"
-        content = "恭喜通关！以后每天早晚报、上课前提醒和 DDL 倒计时都会准时发到这里～"
+        title = "ScholarPilot 通道测试"
+        content = "本次测试编号 " + secrets.token_hex(4)
         ok, err_msg = await send_to_channel("pushplus", {"token": tok}, title, content)
         test_ok = ok
         test_error = err_msg
         with db_session() as conn:
             conn.execute(
-                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ?",
-                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id),
+                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ? AND config_json = ?",
+                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id, cfg_json),
             )
             conn.execute(
                 """
@@ -343,14 +335,14 @@ async def wizard_setup_email(body: EmailWizardBody):
         if existing:
             channel_id = int(existing["id"])
             conn.execute(
-                "UPDATE push_channels SET config_json = ?, is_enabled = 1, updated_at = ? WHERE id = ?",
+                "UPDATE push_channels SET config_json = ?, is_enabled = 0, confirmed_at='', last_test_ok=0, last_tested_at='', updated_at = ? WHERE id = ?",
                 (cfg_json, ts, channel_id),
             )
         else:
             cur = conn.execute(
                 """
                 INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
-                VALUES (?, 'email_smtp', ?, ?, 1, ?, ?)
+                VALUES (?, 'email_smtp', ?, ?, 0, ?, ?)
                 """,
                 (f"{bot_name}微信邮箱提醒（永久免费）", cfg_json, scenes_json, ts, ts),
             )
@@ -359,15 +351,15 @@ async def wizard_setup_email(body: EmailWizardBody):
     test_ok = None
     test_error = ""
     if body.test_now:
-        title = f"🔔 {bot_name}已成功连上你的微信邮箱提醒！"
-        content = "太棒了！以后每天早晚报、上课前提醒和 DDL 倒计时都会通过永久免费的邮箱通道秒弹到你的微信里～"
+        title = "ScholarPilot 通道测试"
+        content = "本次测试编号 " + secrets.token_hex(4)
         ok, err_msg = await send_to_channel("email_smtp", new_cfg, title, content)
         test_ok = ok
         test_error = err_msg
         with db_session() as conn:
             conn.execute(
-                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ?",
-                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id),
+                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ? AND config_json = ?",
+                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id, cfg_json),
             )
             conn.execute(
                 """
@@ -405,14 +397,14 @@ async def wizard_setup_ntfy(body: NtfyWizardBody):
         if existing:
             channel_id = int(existing["id"])
             conn.execute(
-                "UPDATE push_channels SET config_json = ?, is_enabled = 1, updated_at = ? WHERE id = ?",
+                "UPDATE push_channels SET config_json = ?, is_enabled = 0, confirmed_at='', last_test_ok=0, last_tested_at='', updated_at = ? WHERE id = ?",
                 (cfg_json, ts, channel_id),
             )
         else:
             cur = conn.execute(
                 """
                 INSERT INTO push_channels (name, channel_type, config_json, scenes_json, is_enabled, created_at, updated_at)
-                VALUES (?, 'ntfy', ?, ?, 1, ?, ?)
+                VALUES (?, 'ntfy', ?, ?, 0, ?, ?)
                 """,
                 (f"{bot_name}手机弹窗（ntfy 免费）", cfg_json, scenes_json, ts, ts),
             )
@@ -421,15 +413,15 @@ async def wizard_setup_ntfy(body: NtfyWizardBody):
     test_ok = None
     test_error = ""
     if body.test_now:
-        title = f"🔔 {bot_name}手机弹窗已打通！"
-        content = "以后上课前提醒、DDL 和早晚报都会秒弹到你的手机上（完全免费免实名）～"
+        title = "ScholarPilot 通道测试"
+        content = "本次测试编号 " + secrets.token_hex(4)
         ok, err_msg = await send_to_channel("ntfy", new_cfg, title, content)
         test_ok = ok
         test_error = err_msg
         with db_session() as conn:
             conn.execute(
-                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ?",
-                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id),
+                "UPDATE push_channels SET last_tested_at = ?, last_test_ok = ?, last_error = ?, updated_at = ? WHERE id = ? AND config_json = ?",
+                (now_iso(), int(ok), err_msg[:300], now_iso(), channel_id, cfg_json),
             )
             conn.execute(
                 """
@@ -502,17 +494,17 @@ async def wizard_test_wechat_mp(body: WechatMpTestBody):
         settings = get_app_settings_map(conn)
     app_id = settings.get("wechat_mp_app_id", "").strip()
     app_secret = settings.get("wechat_mp_app_secret", "").strip()
-    openid = settings.get("wechat_mp_last_openid", "").strip()
+    openid = owner("wechat_mp")
     template_id = settings.get("wechat_mp_template_id", "").strip()
     bot_name = settings.get("bot_name", "AI 助手") or "AI 助手"
 
     if not (app_id and app_secret):
         raise HTTPException(status_code=400, detail="请先填好测试号 AppID 和 AppSecret 并点保存")
     if not openid:
-        raise HTTPException(status_code=400, detail="还没捕获到你的微信号！请先用微信关注测试号并给它发一句「你好」。")
+        raise HTTPException(status_code=400, detail="请先关注测试号，私发配对码并在本机输入回执。")
 
-    title = f"🔔 {bot_name} · 测试号异步推送打通啦！"
-    content = "以后在微信里直接聊天再长也不怕 5 秒超时，课前和早晚报也会稳稳送达～"
+    title = "ScholarPilot 通道测试"
+    content = "本次测试编号 " + secrets.token_hex(4)
     try:
         if body.prefer_template and template_id:
             await send_wechat_mp_template_message(app_id, app_secret, openid, template_id, title, content)
@@ -547,4 +539,9 @@ async def generic_bot_webhook(
     if not msg_text:
         raise HTTPException(status_code=400, detail="message 不能为空")
 
+    receipt = receive("webhook", user_id, body.get("private") is True, msg_text, str(body.get("event_id") or ""))
+    if receipt is None:
+        raise HTTPException(403, "要求已配对私聊和唯一事件编号")
+    if receipt:
+        return {"reply": receipt}
     return await handle_bot_message(f"webhook:{user_id}", "webhook", msg_text)

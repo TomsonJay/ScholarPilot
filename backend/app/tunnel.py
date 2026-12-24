@@ -14,7 +14,7 @@ import threading
 import time
 import psutil
 
-from app.config import DATA_DIR, PROJECT_ROOT
+from app.config import SERVER_PORT, DATA_DIR, PROJECT_ROOT
 from app.database import now_iso
 from app.hostc_tunnel import HostcTunnelRunner
 
@@ -326,7 +326,7 @@ class TunnelManager:
         mode: str = "quick",
         token: str = "",
         custom_url: str = "",
-        local_port: int = 8765,
+        local_port: int = SERVER_PORT,
     ) -> dict:
         """
         启动外网隧道：

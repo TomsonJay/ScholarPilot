@@ -1,3 +1,4 @@
+import { Receipt } from "../components/PairControl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BellRing,
@@ -644,6 +645,7 @@ export function BotPage({ onDataChanged, onNavigate }: Props) {
                       ))}
                     </div>
 
+                    {ch.channel_type !== "windows_toast" && <Receipt channel={{...ch,channel_id:ch.id}} refresh={loadAll}/>}
                     {ch.last_tested_at && (
                       <div className={`text-[11px] ${ch.last_test_ok ? "text-emerald-600" : "text-rose-600"}`}>
                         上次测试（{ch.last_tested_at.slice(5, 16)}）：{ch.last_test_ok ? "发送成功" : ch.last_error}

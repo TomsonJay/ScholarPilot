@@ -341,78 +341,8 @@ async def compile_studio_tool_from_template(
 
 
 def _parse_raw_import_fallback(raw_text: str) -> list[dict[str, Any]]:
-    """无大模型 Key 时，基于编号规则将粘贴的真题/题库文本本地解析为结构化题目。"""
-    blocks = re.split(r"\n\s*(?=(?:\d+[\.、\)）]|第\s*\d+\s*题))", raw_text.strip())
-    parsed_items: list[dict[str, Any]] = []
-    for blk in blocks:
-        text = blk.strip()
-        if len(text) < 4:
-            continue
-        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        opts = [ln for ln in lines if re.match(r"^[A-Ea-e][\.、\)\s]", ln)]
-        ans_line = next((ln for ln in lines if re.search(r"^(?:答案|参考答案|Answer)\s*[:：]", ln, re.IGNORECASE)), "")
-        prompt_lines = [ln for ln in lines if ln not in opts and ln != ans_line]
-        prompt = "\n".join(prompt_lines).strip() or lines[0]
-
-        if len(opts) >= 2:
-            letters = re.findall(r"[A-E]", ans_line.upper()) if ans_line else ["A"]
-            indices = sorted({ord(ch) - ord("A") for ch in letters if 0 <= ord(ch) - ord("A") < len(opts)})
-            if len(indices) > 1:
-                parsed_items.append(
-                    {
-                        "atomType": "multi_choice",
-                        "content": {
-                            "prompt": prompt,
-                            "options": opts[:5],
-                            "correct_indices": indices,
-                            "hint": "注意核对所有符合题意的选项。",
-                            "answer": f"参考答案：{''.join(letters)}",
-                        },
-                    }
-                )
-            else:
-                c_idx = indices[0] if indices else 0
-                parsed_items.append(
-                    {
-                        "atomType": "choice",
-                        "content": {
-                            "prompt": prompt,
-                            "options": opts[:4],
-                            "correct_index": c_idx,
-                            "hint": "逐项比对题干关键限制条件。",
-                            "answer": f"参考答案：{chr(65 + c_idx)}",
-                        },
-                    }
-                )
-        elif re.search(r"对|错|正确|错误|√|×|true|false", ans_line, re.IGNORECASE) or re.search(r"判断|对错", prompt):
-            is_true = not bool(re.search(r"错|×|false", ans_line, re.IGNORECASE))
-            parsed_items.append(
-                {
-                    "atomType": "judge",
-                    "content": {
-                        "prompt": prompt,
-                        "correct_judge": is_true,
-                        "hint": "先排查是否有以偏概全或违反禁令的表述。",
-                        "answer": "正确" if is_true else "错误",
-                    },
-                }
-            )
-        else:
-            parsed_items.append(
-                {
-                    "atomType": "essay",
-                    "content": {
-                        "prompt": prompt,
-                        "sections": ["作答区"],
-                        "rubric": ["要点完整 (+50%)", "表达准确 (+50%)"],
-                        "hint": "结合题干关键词分点作答。",
-                        "answer": ans_line or "按步骤分点作答即可。",
-                    },
-                }
-            )
-        if len(parsed_items) >= 30:
-            break
-    return parsed_items
+    from app.answer_rules import extract_questions
+    return extract_questions(raw_text)[0]
 
 
 async def compile_studio_tool_from_import(
@@ -430,75 +360,48 @@ async def compile_studio_tool_from_import(
     if len(body_text) < 8 and not has_images:
         raise ValueError("导入的题目内容过短，请粘贴完整题目或上传清晰试卷文件。")
 
-    extracted: list[dict[str, Any]] = []
-    if has_active_profile(conn):
-        try:
-            profiles = select_candidate_profiles(
-                conn,
-                preferred_role="strong" if has_images else "fast",
-                require_vision=has_images,
-            )
-            conn.commit()
-            system_prompt = (
-                "你是真题结构化解析器。请把用户提供的题库/真题文本或试卷图片解析为结构化题目数组，最多抽取 20 题。"
-                "只输出合法 JSON 数组，不要多余解释。"
-            )
-            user_prompt = f"""请解析以下试卷中的题目，返回 JSON 数组，每个元素格式为：
-{{"atomType": "choice|multi_choice|judge|blank|reading|cloze|essay", "content": {{对应字段}}}}
-- choice: prompt, options(4个), correct_index(0-3), hint, answer
-- multi_choice: prompt, options(4~5个), correct_indices(数组), hint, answer
-- judge: prompt, correct_judge(true/false), hint, answer
-- blank: prompt, blank_answer, hint, answer
-- reading: passage, prompt, options(4个), correct_index, hint, answer
-- essay: prompt, sections(["作答区"]), rubric(数组), hint, answer
-
-原文（截断前 8000 字）：
-{body_text[:8000] if body_text else "（见附带试卷图片）"}"""
-            first_img = images[0] if images else {}
+    # Text imports are always local. Image recognition requires explicit consent.
+    from app.answer_rules import extract_questions
+    extracted, issues = extract_questions(body_text) if body_text else ([],[])
+    if issues:
+        raise ValueError("；".join(issues[:3])+"。请到本地备卷中查看导入预览。")
+    if has_images:
+        if not has_active_profile(conn):
+            raise ValueError("图片识别需要配置识图模型并确认发送。")
+        profiles = select_candidate_profiles(conn, preferred_role="strong", require_vision=True)
+        if not profiles or not profiles[0].get("supports_vision"):
+            raise ValueError("未选择可识图的模型")
+        conn.commit()
+        for img in images:
             raw = await call_llm_with_fallback(
-                profiles,
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                image_base64=first_img.get("image_base64") if has_images else None,
-                image_mime=first_img.get("image_mime") if has_images else None,
-                temperature=0.15,
-                scene="studio_import",
+                profiles[:1], system_prompt="逐题转录图片原文，保留题号，每个选项单独一行。禁止推测答案。",
+                user_prompt="返回纯文本。只有原卷明确标出的答案才写在答案：之后。",
+                image_base64=img.get("image_base64"), image_mime=img.get("image_mime"),
+                temperature=0.0, scene="studio_import",
             )
-            parsed = extract_json_from_text(raw)
-            if isinstance(parsed, dict) and "items" in parsed:
-                parsed = parsed["items"]
-            if isinstance(parsed, list):
-                for item in parsed:
-                    if isinstance(item, dict) and item.get("atomType") in ATOM_TYPES and isinstance(item.get("content"), dict):
-                        extracted.append(item)
-        except Exception as exc:
-            logger.warning("AI 解析真题导入失败，尝试本地正则解析：%s", exc)
-            extracted = []
-
-    if not extracted and body_text:
-        extracted = _parse_raw_import_fallback(body_text)
+            for item in _parse_raw_import_fallback(raw):
+                item["content"].update(answer_status="pending", review_reason="图片识别结果待核对")
+                extracted.append(item)
 
     if not extracted:
         raise ValueError("未能从上传内容中解析出有效题目，请确认文本清晰或已配置支持识图的模型 Key。")
 
-    grouped: dict[str, list[dict[str, Any]]] = {}
+    return materialize_import(conn, clean_title, extracted, exam_mode, timer_minutes, body_text)
+
+
+def materialize_import(conn, clean_title, extracted, exam_mode, timer_minutes=0, body_text=""):
+    # Preserve source order, including interleaved question types.
+    sections: list[dict[str, Any]] = []
     for item in extracted:
         at = item["atomType"]
-        grouped.setdefault(at, []).append(item["content"])
-
-    sections: list[dict[str, Any]] = []
-    for idx, (at, sample_list) in enumerate(grouped.items()):
-        pts = 15 if at in ("essay", "code") else (10 if at in ("reading", "cloze") else 2)
-        sections.append(
-            {
-                "id": f"imp_{secrets.token_hex(2)}_{idx}",
-                "name": f"{ATOM_TYPES[at]['label']}部分",
-                "atomType": at,
-                "count": len(sample_list),
-                "pointsEach": pts,
-                "sampleItems": sample_list,
-            }
-        )
+        if not sections or sections[-1]["atomType"] != at or sections[-1]["count"] == 100:
+            sections.append({"id": f"imp_{len(sections)}", "name": ATOM_TYPES[at]["label"],
+                             "atomType": at, "count": 0, "pointsEach": 15 if at == "essay" else 2,
+                             "sampleItems": []})
+        sections[-1]["count"] += 1
+        sections[-1]["sampleItems"].append(item["content"])
+    if any(it["content"].get("answer_status") != "verified" for it in extracted):
+        exam_mode = "practice"
 
     clean_secs = [{k: v for k, v in s.items() if k != "sampleItems"} for s in sections]
     features = {
@@ -508,7 +411,7 @@ async def compile_studio_tool_from_import(
         "photoUpload": False,
         "sympyVerified": False,
         "examMode": exam_mode if exam_mode in ("practice", "exam") else "exam",
-        "passScore": 60,
+        "passScore": round(sum(s["count"] * s["pointsEach"] for s in sections) * 0.6),
         "autoNext": False,
         "strictListening": False,
         "scoreScale": 0,
@@ -667,8 +570,14 @@ def serialize_tool_detail(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[st
         "SELECT * FROM studio_items WHERE tool_id = ? ORDER BY global_index ASC",
         (row["id"],),
     ).fetchall()
+    from app.answer_rules import answer_known
     items = []
     for ir in item_rows:
+        content = json.loads(ir["content_json"] or "{}")
+        if row["tool_key"].startswith(("imp_", "pack_")) and not content.get("answer_status"):
+            content.update(answer_status="pending", review_reason="历史答案未核验")
+        if not answer_known(ir["atom_type"], content):
+            content["answer_status"] = "pending"
         items.append(
             {
                 "id": ir["id"],
@@ -679,7 +588,7 @@ def serialize_tool_detail(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[st
                 "atom_type": ir["atom_type"],
                 "points": ir["points"],
                 "loaded": bool(ir["loaded"]),
-                "content": json.loads(ir["content_json"] or "{}"),
+                "content": content,
                 "user_state": json.loads(ir["user_state_json"] or "{}"),
             }
         )

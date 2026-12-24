@@ -42,7 +42,8 @@ import { SchedulePage } from "./pages/SchedulePage";
 import { ScoresPage } from "./pages/ScoresPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SpacesPage } from "./pages/SpacesPage";
-import { StudioPage } from "./pages/StudioPage";
+import { StudyPage } from "./pages/StudyPage";
+import { Cat } from "./components/StudyHome";
 import type { DashboardData, TabKey } from "./types";
 
 interface NavItem {
@@ -61,7 +62,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "events", label: "大事与截止日", shortLabel: "大事", group: "daily", icon: CalendarDays },
   { key: "radar", label: "情报雷达", shortLabel: "雷达", group: "daily", icon: Radar },
   { key: "bot", label: "AI 助手与推送", shortLabel: "助手", group: "daily", icon: Bot },
-  { key: "studio", label: "万能学习画布", shortLabel: "画布", group: "study", icon: Sparkles },
+  { key: "studio", label: "学习画布", shortLabel: "备卷", group: "study", icon: Sparkles },
   { key: "notes", label: "知识笔记", shortLabel: "笔记", group: "study", icon: BookOpen },
   { key: "spaces", label: "备考与备赛", shortLabel: "闯关", group: "study", icon: Target },
   { key: "flashcards", label: "记忆闪卡", shortLabel: "闪卡", group: "study", icon: Zap },
@@ -73,7 +74,7 @@ const NAV_ITEMS: NavItem[] = [
 // 手机端底部可自选置顶的常用功能配置（支持在左侧抽屉里用星标自由替换，最多 4 项）
 const MOBILE_PINNED_STORAGE_KEY = "sp_mobile_pinned_tabs_v1";
 const MOBILE_DOCK_MIN_STORAGE_KEY = "sp_mobile_dock_min_v1";
-const DEFAULT_MOBILE_PINNED_TABS: TabKey[] = ["dashboard", "schedule", "notes", "flashcards"];
+const DEFAULT_MOBILE_PINNED_TABS: TabKey[] = ["dashboard", "schedule", "studio", "flashcards"];
 const MAX_MOBILE_PINNED = 4;
 
 // 从本地存储读取用户自定义的底部置顶快捷功能，非法值自动回退默认列表
@@ -97,6 +98,7 @@ const ONBOARDING_STORAGE_KEY = "sp_onboarding_seen_v1";
 
 export default function App() {
   // 支持通过 ?tab=bot 等直达链接（如手机扫码添加到主屏幕的机器人专属图标）打开对应页面
+  const [paperId,setPaperId]=useState<number>();
   const [activeTab, setActiveTab] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "dashboard";
     const tabParam = new URLSearchParams(window.location.search).get("tab");
@@ -210,6 +212,8 @@ export default function App() {
   }, [mobileDrawerOpen]);
 
   const handleSwitchTab = (tab: TabKey) => {
+    if (document.querySelector("[data-unsaved-study]") && !window.confirm("有未保存的答案。确定离开并放弃修改？")) return;
+    setPaperId(undefined);
     setActiveTab(tab);
     setMobileDrawerOpen(false);
     setPinTip(null);
@@ -346,7 +350,7 @@ export default function App() {
                 onClick={() => handleSwitchTab(item.key)}
                 className={`flex-1 min-w-0 flex items-center gap-3 px-3.5 py-2.5 md:py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                   active
-                    ? "bg-indigo-50 text-indigo-700 shadow-xs"
+                    ? "bg-[#DCEEFF] text-[#184F8B] font-semibold"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
@@ -420,18 +424,16 @@ export default function App() {
     (dashboard?.stats.urgent_events_count || 0) > 0 || (dashboard?.stats.due_cards_count || 0) > 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col md:flex-row overflow-x-hidden">
+    <div className="min-h-screen bg-[#F5F9FE] text-[#203047] flex flex-col md:flex-row overflow-x-hidden">
       {/* 1. 桌面端左侧分组导航栏 */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
         <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-sm">
-            <GraduationCap className="w-5 h-5" />
-          </div>
+          <div className="w-11 shrink-0"><Cat/></div>
           <div className="min-w-0">
             <div className="font-bold text-slate-900 truncate text-sm">
               {dashboard?.app_title || "ScholarPilot"}
             </div>
-            <div className="text-xs text-slate-400">学业副驾驶 · 阶段 4</div>
+            <div className="text-xs text-slate-400">个人学习工作台</div>
           </div>
         </div>
 
@@ -536,7 +538,7 @@ export default function App() {
         {isOffline && (
           <div className="mx-4 md:mx-8 mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2 text-xs font-medium">
             <WifiOff className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>离线口袋模式：当前未连网，仍可查看已缓存的今日日程表与记忆闪卡，连上网后复习打卡会自动同步。</span>
+            <span>网络连接已中断。答卷以本机保存结果为准，未保存的答案请在恢复连接后重试。</span>
           </div>
         )}
 
@@ -559,6 +561,7 @@ export default function App() {
         <main className="flex-1 px-4 md:px-8 py-5 max-w-6xl w-full mx-auto">
           {activeTab === "dashboard" && (
             <DashboardPage
+              onPaper={tid=>{handleSwitchTab("studio");setPaperId(tid)}}
               dashboard={dashboard}
               onRefresh={refreshDashboard}
               onNavigate={handleSwitchTab}
@@ -569,7 +572,7 @@ export default function App() {
           {activeTab === "events" && <EventsPage onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
           {activeTab === "radar" && <RadarPage onDataChanged={refreshDashboard} />}
           {activeTab === "bot" && <BotPage onDataChanged={refreshDashboard} onNavigate={handleSwitchTab} />}
-          {activeTab === "studio" && <StudioPage onDataChanged={refreshDashboard} />}
+          {activeTab === "studio" && <StudyPage tid={paperId} onDataChanged={refreshDashboard} />}
           {activeTab === "notes" && <NotesPage onDataChanged={refreshDashboard} />}
           {activeTab === "spaces" && <SpacesPage onDataChanged={refreshDashboard} />}
           {activeTab === "flashcards" && <FlashcardsPage onDataChanged={refreshDashboard} />}
@@ -753,7 +756,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleSwitchTab(item.key)}
                 className={`flex flex-col items-center justify-center min-w-[48px] px-2 py-1 rounded-xl text-[11px] font-medium cursor-pointer transition shrink-0 ${
-                  active ? "bg-indigo-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
+                  active ? "bg-[#2364AC] text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 <Icon className={`w-4 h-4 mb-0.5 ${active ? "text-white" : "text-slate-400"}`} />

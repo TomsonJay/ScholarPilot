@@ -648,7 +648,7 @@ export function SettingsPage({ onDataChanged }: Props) {
                 </div>
 
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  开启外网访问前必须先设一个个人口令，用来保护你的笔记与大模型 API Key；在电脑本地打开 <code className="px-1 py-0.5 rounded bg-white border border-slate-200">127.0.0.1:8765</code> 永远免密。
+                  开启外网访问前必须先设一个个人口令，用来保护你的笔记与大模型 API Key；在电脑本地打开 <code className="px-1 py-0.5 rounded bg-white border border-slate-200">127.0.0.1:{window.location.port}</code> 永远免密。
                 </p>
 
                 {!remote.is_local && remote.has_password && (
@@ -927,7 +927,7 @@ export function SettingsPage({ onDataChanged }: Props) {
             如果手机和电脑刚好连着同一个 Wi-Fi，优先扫或打开下面局域网地址，本地直连不绕云端，速度最快！
           </p>
           {settings.lan_urls.length === 0 ? (
-            <div className="text-xs text-slate-400">未检测到局域网 IP，本机请访问 http://127.0.0.1:8765</div>
+            <div className="text-xs text-slate-400">当前仅本机访问。手机同网使用时请先设置口令，再停止服务并用 start.ps1 -Lan 启动。</div>
           ) : (
             <div className="space-y-2">
               {settings.lan_urls.map((url) => (

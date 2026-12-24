@@ -295,7 +295,7 @@ created_at: "{item['created_at']}"
             """,
             (
                 item["title"],
-                str(file_path),
+                file_path.name,
                 domain_mode,
                 json.dumps(item["tags"], ensure_ascii=False),
                 item.get("ai_summary") or "",
@@ -314,11 +314,11 @@ created_at: "{item['created_at']}"
         )
         conn.execute(
             "UPDATE inbox_items SET promoted_to_note_path = ?, updated_at = ? WHERE id = ?",
-            (str(file_path), ts, item_id),
+            (file_path.name, ts, item_id),
         )
         updated = conn.execute("SELECT * FROM inbox_items WHERE id = ?", (item_id,)).fetchone()
 
-    return {"ok": True, "file_path": str(file_path), "item": serialize_inbox_row(updated)}
+    return {"ok": True, "file_path": file_path.name, "item": serialize_inbox_row(updated)}
 
 
 @router.put("/{item_id}")

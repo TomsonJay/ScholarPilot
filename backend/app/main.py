@@ -5,12 +5,15 @@ ScholarPilot FastAPI 主应用入口
 - 其余路径直接返回前端编译产物 frontend/dist，方便 PC 浏览器与局域网安卓手机 PWA 直接访问
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import pairing
+from app.preparation import run_worker
 from app.auth import get_auth_state
 from app.config import DATA_DIR, FRONTEND_DIST_DIR
 from app.database import init_db
@@ -24,6 +27,7 @@ from app.routers import (
     inbox,
     notes,
     phase4,
+    preparation,
     radar,
     remote,
     schedule,
@@ -51,10 +55,14 @@ async def lifespan(_app: FastAPI):
     await stream_bot_manager.start_enabled_from_settings()
     # 启动阶段 3 后台定时巡检引擎（课前提醒、DDL 预警、早晚报、情报雷达）
     background_scheduler.start()
+    stop = asyncio.Event()
+    worker = asyncio.create_task(run_worker(stop))
     try:
         yield
     finally:
         logger.info("ScholarPilot 后端正在安全停止后台任务与隧道...")
+        stop.set()
+        await worker
         await stream_bot_manager.stop_all()
         await background_scheduler.stop()
         # 服务关闭时顺手清理托管的 cloudflared 子进程，避免孤儿进程残留
@@ -127,6 +135,8 @@ app.include_router(focus.router)
 app.include_router(scores.router)
 app.include_router(radar.router)
 app.include_router(bot.router)
+app.include_router(pairing.router)
+app.include_router(preparation.router)
 app.include_router(phase4.router)
 app.include_router(studio.router)
 

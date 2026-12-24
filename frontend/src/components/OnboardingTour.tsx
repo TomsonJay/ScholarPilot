@@ -98,7 +98,7 @@ export function OnboardingTour({ open, onClose, onNavigate, onSeedDemo }: Props)
       highlights: [
         "自动提炼参赛条件、学分/综测加分细则与提交材料清单",
         "自动把“本周五”“下周三”换算成具体日期，点一下【加日程】直接进倒计时",
-        "支持一键导出成带标签的 Markdown 笔记（存在 D:\\MovedWorkspace\\ScholarPilot\\data\\notes）",
+        "支持一键导出成带标签的 Markdown 笔记（保存在本地笔记目录）",
       ],
       preview: (
         <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 text-left">

@@ -172,6 +172,8 @@ def update_space(space_id: int, body: SpaceUpdateBody):
 def delete_space(space_id: int):
     """删除学习空间。"""
     with db_session() as conn:
+        if conn.execute("SELECT 1 FROM study_goals WHERE space_id=?",(space_id,)).fetchone():
+            raise HTTPException(409,"此空间仍有关联题库和作答记录，已保留空间。")
         cur = conn.execute("DELETE FROM learning_spaces WHERE id = ?", (space_id,))
         if cur.rowcount == 0:
             raise HTTPException(status_code=404, detail="找不到该学习空间")

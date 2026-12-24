@@ -503,6 +503,7 @@ export interface BotConfig {
     masked_token: string;
     is_enabled: boolean;
     last_test_ok: boolean;
+    confirmed_at?: string;
   };
   email_push: {
     configured: boolean;
@@ -512,6 +513,7 @@ export interface BotConfig {
     smtp_host: string;
     is_enabled: boolean;
     last_test_ok: boolean;
+    confirmed_at?: string;
   };
   ntfy_push: {
     configured: boolean;
@@ -520,6 +522,7 @@ export interface BotConfig {
     server_url: string;
     is_enabled: boolean;
     last_test_ok: boolean;
+    confirmed_at?: string;
   };
   feishu: {
     app_id: string;
@@ -598,6 +601,7 @@ export interface PushChannel {
   is_enabled: boolean;
   last_tested_at: string;
   last_test_ok: boolean;
+    confirmed_at?: string;
   last_error: string;
   created_at: string;
   updated_at: string;
@@ -781,6 +785,8 @@ export interface StudioExamSectionStat {
 }
 
 export interface StudioExamReport {
+  pending_count?: number;
+  scored_count?: number;
   submitted: boolean;
   submitted_at: string;
   elapsed_seconds: number;

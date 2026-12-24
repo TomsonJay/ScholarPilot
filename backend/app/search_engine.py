@@ -13,6 +13,7 @@ import re
 import sqlite3
 from typing import Any
 
+from app.config import note_path
 from app.logger import get_logger
 
 logger = get_logger("search_engine")
@@ -198,7 +199,7 @@ def rebuild_search_index(conn: sqlite3.Connection) -> dict[str, int]:
     # 1. 知识笔记（全量读取 D 盘 .md 正文）
     for r in conn.execute("SELECT * FROM notes ORDER BY id DESC").fetchall():
         d = dict(r)
-        fp = Path(d["file_path"])
+        fp = note_path(d["file_path"])
         try:
             body = _extract_markdown_body(fp.read_text(encoding="utf-8")) if fp.is_file() else (d.get("summary") or "")
         except OSError:
@@ -418,7 +419,7 @@ def search_notes_for_rag(
             tags = json.loads(d.get("tags_json") or "[]")
         except json.JSONDecodeError:
             tags = []
-        fp = Path(d["file_path"])
+        fp = note_path(d["file_path"])
         try:
             content = _extract_markdown_body(fp.read_text(encoding="utf-8")) if fp.is_file() else (d.get("summary") or "")
         except OSError:
@@ -454,7 +455,7 @@ def search_notes_for_rag(
         fallback = []
         for r in fallback_rows:
             d = dict(r)
-            fp = Path(d["file_path"])
+            fp = note_path(d["file_path"])
             try:
                 content = _extract_markdown_body(fp.read_text(encoding="utf-8")) if fp.is_file() else (d.get("summary") or "")
             except OSError:

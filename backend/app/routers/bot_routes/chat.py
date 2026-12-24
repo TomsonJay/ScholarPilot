@@ -11,7 +11,7 @@ from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
 from app.bot_brain import handle_bot_message, handle_bot_message_stream
-from app.config import DATA_DIR, get_local_lan_ips
+from app.config import LAN_ENABLED, SERVER_PORT, DATA_DIR, get_local_lan_ips
 from app.database import db_session
 from app.routers.bot_routes.common import (
     _ALLOWED_AVATAR_EXTS,
@@ -25,6 +25,7 @@ from app.routers.bot_routes.common import (
 )
 from app.stream_bots import stream_bot_manager
 from app.tunnel import tunnel_manager
+from app.pairing import invalidate_changed, owner
 from app.utils import get_app_settings_map, mask_api_key
 
 router = APIRouter()
@@ -37,19 +38,19 @@ def get_bot_config():
         bot_tok, ing_tok = _ensure_tokens(conn)
         settings = get_app_settings_map(conn)
         pp_row = conn.execute(
-            "SELECT id, name, config_json, is_enabled, last_test_ok FROM push_channels WHERE channel_type = 'pushplus' ORDER BY id ASC LIMIT 1"
+            "SELECT id, name, config_json, is_enabled, last_test_ok, confirmed_at FROM push_channels WHERE channel_type = 'pushplus' ORDER BY id ASC LIMIT 1"
         ).fetchone()
         email_row = conn.execute(
-            "SELECT id, name, config_json, is_enabled, last_test_ok FROM push_channels WHERE channel_type = 'email_smtp' ORDER BY id ASC LIMIT 1"
+            "SELECT id, name, config_json, is_enabled, last_test_ok, confirmed_at FROM push_channels WHERE channel_type = 'email_smtp' ORDER BY id ASC LIMIT 1"
         ).fetchone()
         ntfy_row = conn.execute(
-            "SELECT id, name, config_json, is_enabled, last_test_ok FROM push_channels WHERE channel_type = 'ntfy' ORDER BY id ASC LIMIT 1"
+            "SELECT id, name, config_json, is_enabled, last_test_ok, confirmed_at FROM push_channels WHERE channel_type = 'ntfy' ORDER BY id ASC LIMIT 1"
         ).fetchone()
 
     tunnel_url = (tunnel_manager.get_status().get("public_url") or "").strip().rstrip("/")
-    lan_ips = get_local_lan_ips()
-    lan_urls = [f"http://{ip}:8765" for ip in lan_ips]
-    primary_lan = lan_urls[0] if lan_urls else "http://127.0.0.1:8765"
+    lan_ips = get_local_lan_ips() if LAN_ENABLED else []
+    lan_urls = [f"http://{ip}:{SERVER_PORT}" for ip in lan_ips]
+    primary_lan = lan_urls[0] if lan_urls else f"http://127.0.0.1:{SERVER_PORT}"
     base_url = tunnel_url or primary_lan
 
     bot_avatar = settings.get("bot_avatar", "").strip()
@@ -108,6 +109,7 @@ def get_bot_config():
             "masked_auth_code": mask_api_key(email_code) if email_code else "",
             "smtp_host": str(email_cfg.get("smtp_host") or ""),
             "is_enabled": bool(email_row["is_enabled"]) if email_row else False,
+            "confirmed_at": email_row["confirmed_at"] if email_row else "",
             "last_test_ok": bool(email_row["last_test_ok"]) if email_row else False,
         },
         "ntfy_push": {
@@ -116,6 +118,7 @@ def get_bot_config():
             "topic": ntfy_topic,
             "server_url": str(ntfy_cfg.get("server_url") or "https://ntfy.sh"),
             "is_enabled": bool(ntfy_row["is_enabled"]) if ntfy_row else False,
+            "confirmed_at": ntfy_row["confirmed_at"] if ntfy_row else "",
             "last_test_ok": bool(ntfy_row["last_test_ok"]) if ntfy_row else False,
         },
         "feishu": {
@@ -123,7 +126,7 @@ def get_bot_config():
             "has_app_secret": bool(feishu_app_secret),
             "masked_app_secret": mask_api_key(feishu_app_secret) if feishu_app_secret else "",
             "enabled": settings.get("feishu_enabled", "0") == "1",
-            "last_chat_id": settings.get("feishu_last_chat_id", ""),
+            "last_chat_id": owner("feishu"),
             "ready": bool(feishu_app_id and feishu_app_secret),
             "runtime": stream_status["feishu"],
         },
@@ -132,7 +135,7 @@ def get_bot_config():
             "has_client_secret": bool(dingtalk_client_secret),
             "masked_client_secret": mask_api_key(dingtalk_client_secret) if dingtalk_client_secret else "",
             "enabled": settings.get("dingtalk_enabled", "0") == "1",
-            "last_staff_id": settings.get("dingtalk_last_staff_id", ""),
+            "last_staff_id": owner("dingtalk"),
             "ready": bool(dingtalk_client_id and dingtalk_client_secret),
             "runtime": stream_status["dingtalk"],
         },
@@ -158,13 +161,13 @@ def get_bot_config():
             "has_app_secret": bool(mp_app_secret),
             "masked_app_secret": mask_api_key(mp_app_secret) if mp_app_secret else "",
             "template_id": settings.get("wechat_mp_template_id", ""),
-            "last_openid": settings.get("wechat_mp_last_openid", ""),
+            "last_openid": owner("wechat_mp"),
             "async_ready": bool(mp_app_id and mp_app_secret),
         },
         "endpoints": {
             "base_url": base_url,
             "lan_urls": lan_urls,
-            "bot_chat_lan_url": f"{primary_lan}/?tab=bot",
+            "bot_chat_lan_url": f"{primary_lan}/?tab=bot" if lan_urls else "",
             "bot_chat_public_url": f"{tunnel_url}/?tab=bot" if tunnel_url else "",
             "tunnel_active": bool(tunnel_url),
             "wecom_callback_url": f"{base_url}/api/bot/wecom/callback",
@@ -222,6 +225,7 @@ def update_bot_config(body: BotConfigUpdate):
             updates["ingest_webhook_token"] = secrets.token_hex(16)
 
         if updates:
+            invalidate_changed(conn, get_app_settings_map(conn), updates)
             _save_settings(conn, updates)
 
         latest = get_app_settings_map(conn)
